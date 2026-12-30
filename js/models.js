@@ -1,0 +1,276 @@
+// Mọi hình 3D của game: vật liệu, texture vẽ bằng code, nhân vật, vũ khí, đồ vật.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { A } from './assets.js';
+import { K } from './kit.js';
+import { makeRig, poseRig, hasRig, onHead } from './rig.js';
+Object.assign(A, K);
+
+export const rnd = (a, b) => a + Math.random() * (b - a);
+export const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- hình cơ bản (dùng lại để nhẹ máy) ---------- */
+const cache = new Map();
+const geo = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
+export const box = (w, h, d, r = .04) => geo(`b${w},${h},${d},${r}`, () => new RoundedBoxGeometry(w, h, d, 2, r));
+export const ball = r => geo(`s${r}`, () => new THREE.SphereGeometry(r, 18, 14));
+export const caps = (r, l) => geo(`c${r},${l}`, () => new THREE.CapsuleGeometry(r, l, 5, 12));
+export const cyl = (a, b, h, n = 16) => geo(`y${a},${b},${h},${n}`, () => new THREE.CylinderGeometry(a, b, h, n));
+export const cone = (r, h, n = 14) => geo(`k${r},${h},${n}`, () => new THREE.ConeGeometry(r, h, n));
+const torus = (r, t, arc = Math.PI * 2) => geo(`t${r},${t},${arc}`, () => new THREE.TorusGeometry(r, t, 8, 24, arc));
+
+export const mat = (color, rough = .75, metal = 0, glow = 0) =>
+  new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, emissive: glow || 0, emissiveIntensity: glow ? 1.6 : 0 });
+
+export function put(parent, g, m, x = 0, y = 0, z = 0, s) {
+  const o = new THREE.Mesh(g, m);
+  o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true;
+  if (s) o.scale.set(...s);
+  parent.add(o); return o;
+}
+
+/* ---------- hình dựng bằng Blender: màu và bóng khe nằm sẵn ở đỉnh ---------- */
+const raw = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+const blend = (name, part) => geo('A' + name + part, () => {
+  const d = A[name][part], g = new THREE.BufferGeometry(), p = raw(d.p, Int16Array);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from(p, v => v / 2000), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Float32Array.from(raw(d.n, Int8Array), v => v / 120), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(Float32Array.from(raw(d.c, Uint8Array), v => (v / 255) ** 2.2), 3)); g.setIndex(new THREE.BufferAttribute(raw(d.i, Uint16Array), 1)); return g;
+});
+const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .1 }), lit = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+export const shape = (name, part = 'b') => A[name][part] && blend(name, part), skin = paint, lamp = lit;
+export function model(name, m = paint) { const g = new THREE.Group(); if (A[name].b) put(g, blend(name, 'b'), m); if (A[name].g) put(g, blend(name, 'g'), lit).castShadow = false; return g; }
+
+/* ---------- texture vẽ bằng canvas ---------- */
+function canvasTex(w, h, draw, repeat = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const grey = v => `rgb(${v | 0},${v * .985 | 0},${v * .96 | 0})`;
+function specks(g, w, h, n, a) {
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`;
+    g.fillRect(Math.random() * w, Math.random() * h, rnd(1, 4), rnd(1, 4));
+  }
+}
+function slab(g, x, y, w, h, v) {
+  const p = 3;
+  g.fillStyle = grey(v); g.beginPath(); g.roundRect(x + p, y + p, w - p * 2, h - p * 2, 9); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(x + 9, y + 6); g.lineTo(x + w - 10, y + 6); g.stroke();
+  g.strokeStyle = 'rgba(0,0,0,.22)';
+  g.beginPath(); g.moveTo(x + 9, y + h - 6); g.lineTo(x + w - 9, y + h - 6); g.stroke();
+}
+export const tex = {
+  floor: canvasTex(1024, 1024, (g, w, h) => {      // 4 x 4 ô
+    g.fillStyle = '#5c564f'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const x = i * 256, y = j * 256, k = Math.random(), v = () => rnd(172, 212);
+      if (k < .5) slab(g, x, y, 256, 256, v());
+      else if (k < .72) { slab(g, x, y, 128, 256, v()); slab(g, x + 128, y, 128, 256, v()); }
+      else if (k < .9) { slab(g, x, y, 256, 128, v()); slab(g, x, y + 128, 256, 128, v()); }
+      else for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) slab(g, x + a * 128, y + b * 128, 128, 128, v());
+      if (Math.random() < .35) {
+        g.strokeStyle = 'rgba(40,34,30,.55)'; g.lineWidth = 2.5; g.beginPath();
+        let cx = x + rnd(40, 200), cy = y + 12; g.moveTo(cx, cy);
+        for (let s = 0; s < 5; s++) g.lineTo(cx += rnd(-26, 26), cy += rnd(16, 40));
+        g.stroke();
+      }
+    }
+    specks(g, w, h, 7000, .06);
+  }),
+  brick: canvasTex(256, 384, (g, w, h) => {
+    g.fillStyle = '#4b453f'; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 6; r++) for (let i = -1; i < 3; i++) slab(g, i * 128 + (r % 2) * 64, r * 64, 128, 64, rnd(140, 195));
+    specks(g, w, h, 1800, .07);
+  }),
+  top: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a635b'; g.fillRect(0, 0, w, h); slab(g, 0, 0, 256, 256, 196); specks(g, w, h, 1500, .06); }),
+  wood: canvasTex(256, 256, (g, w, h) => {
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = ['#a8743f', '#9a6836', '#b27d47', '#a06d3a'][i]; g.fillRect(i * 64, 0, 64, h);
+      g.fillStyle = '#4b2e16'; g.fillRect(i * 64, 0, 4, h);
+      g.strokeStyle = 'rgba(70,40,15,.3)'; g.lineWidth = 2;
+      for (let k = 0; k < 5; k++) { const x = i * 64 + rnd(8, 60); g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 6, 80, x - 6, 170, x, h); g.stroke(); }
+    }
+  }),
+  glow: canvasTex(128, 128, g => {
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  }, false),
+};
+/* ---------- kết cấu của khu mới, chỉ vẽ khi cần ---------- */
+const late = new Map(), blob = (g, x, y, r, c, sx = 1) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r * sx, r, rnd(0, 3), 0, 7); g.fill(); };
+const wrapDraw = (w, h, x, y, r, f) => { for (const a of [-w, 0, w]) for (const b of [-h, 0, h]) if (x + a > -r && x + a < w + r && y + b > -r && y + b < h + r) f(x + a, y + b); };
+const scatter = (g, w, h, n, lo, hi, cols) => { for (let i = 0; i < n; i++) { const r = rnd(lo, hi), c = pick(cols), k = rnd(.7, 1.4); wrapDraw(w, h, rnd(0, w), rnd(0, h), r * 1.5, (x, y) => blob(g, x, y, r, c, k)); } };
+const PAINT = {
+  grass: [1024, 1024, (g, w, h) => {
+    g.fillStyle = '#7d9a55'; g.fillRect(0, 0, w, h); scatter(g, w, h, 70, 40, 120, ['rgba(108,140,72,.5)', 'rgba(142,165,92,.45)', 'rgba(120,150,78,.5)']); for (let i = 0; i < 9; i++) { const x = rnd(0, w), y = rnd(0, h); for (let k = 0; k < 16; k++) { const r = rnd(14, 46), a = rnd(0, 7), e = rnd(0, 60); wrapDraw(w, h, x + Math.cos(a) * e * 1.5, y + Math.sin(a) * e, 80, (p, q) => blob(g, p, q, r, 'rgba(150,124,84,.13)', 1.3)); } }
+    for (let i = 0; i < 2600; i++) { const x = rnd(0, w), y = rnd(0, h); g.strokeStyle = pick(['rgba(70,100,45,.55)', 'rgba(170,195,110,.55)', 'rgba(95,130,60,.6)']); g.lineWidth = rnd(1.5, 3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-6, 6), y - rnd(8, 18)); g.stroke(); }
+    scatter(g, w, h, 46, 5, 11, ['#b9b29c', '#a39c88']); specks(g, w, h, 5000, .05);
+  }],
+  hedge: [256, 384, (g, w, h) => { g.fillStyle = '#4a3a28'; g.fillRect(0, 0, w, h); scatter(g, w, h, 40, 14, 26, ['#5d4a32', '#40301f']); for (let i = 0; i < 420; i++) { const y = rnd(0, h) ** 1.25 % h, r = rnd(9, 19), c = pick(['#5d8a48', '#4c783c', '#6d9c52', '#3f6833']); wrapDraw(w, h, rnd(0, w), y, r, (x, q) => blob(g, x, q, r, c, 1.4)); } specks(g, w, h, 1200, .07); }],
+  moss: [256, 256, (g, w, h) => { g.fillStyle = '#688f4c'; g.fillRect(0, 0, w, h); scatter(g, w, h, 90, 10, 30, ['#5d8444', '#76a057', '#83ab60', '#547a3e']); specks(g, w, h, 1500, .06); }],
+  ice: [1024, 1024, (g, w, h) => {
+    g.fillStyle = '#a9c4da'; g.fillRect(0, 0, w, h); scatter(g, w, h, 60, 50, 130, ['rgba(140,175,205,.45)', 'rgba(200,222,238,.45)', 'rgba(125,160,195,.35)']); for (let i = 0; i < 16; i++) { const x = rnd(0, w), y = rnd(0, h); for (let k = 0; k < 14; k++) { const r = rnd(20, 60), a = rnd(0, 7), e = rnd(0, 90); wrapDraw(w, h, x + Math.cos(a) * e * 1.5, y + Math.sin(a) * e, 100, (p, q) => blob(g, p, q, r, 'rgba(240,248,255,.2)', 1.3)); } }
+    for (let i = 0; i < 26; i++) { let x = rnd(0, w), y = rnd(0, h), a = rnd(0, 7); g.strokeStyle = pick(['rgba(255,255,255,.6)', 'rgba(80,120,160,.4)']); g.lineWidth = rnd(2, 4); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { a += rnd(-.6, .6); g.lineTo(x += Math.cos(a) * 34, y += Math.sin(a) * 34); } g.stroke(); } specks(g, w, h, 4000, .05);
+  }],
+  icewall: [256, 384, (g, w, h) => { g.fillStyle = '#7fa6c6'; g.fillRect(0, 0, w, h); for (let i = 0; i < 34; i++) { const x = rnd(0, w), y = rnd(0, h), c = pick(['#94bad6', '#6b93b6', '#a8cce2', '#5f86a8']), q = Array.from({ length: 5 }, (_, k) => [Math.cos(k * 1.257) * rnd(24, 56), Math.sin(k * 1.257) * rnd(30, 70)]); wrapDraw(w, h, x, y, 80, (a, b) => { g.fillStyle = c; g.beginPath(); q.forEach(p => g.lineTo(a + p[0], b + p[1])); g.closePath(); g.fill(); g.strokeStyle = 'rgba(235,248,255,.4)'; g.lineWidth = 2; g.stroke(); }); } g.fillStyle = 'rgba(245,251,255,.9)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 16, rnd(8, 34)); specks(g, w, h, 1200, .05); }],
+  snow: [256, 256, (g, w, h) => { g.fillStyle = '#e4eef8'; g.fillRect(0, 0, w, h); scatter(g, w, h, 40, 20, 50, ['rgba(255,255,255,.7)', 'rgba(190,210,230,.5)']); specks(g, w, h, 900, .04); }],
+  ash: [1024, 1024, (g, w, h) => {
+    g.fillStyle = '#6d5a58'; g.fillRect(0, 0, w, h); scatter(g, w, h, 60, 50, 120, ['rgba(88,70,70,.25)', 'rgba(130,106,98,.4)', 'rgba(74,60,64,.2)']);
+    for (let i = 0; i < 40; i++) { let x = rnd(0, w), y = rnd(0, h), a = rnd(0, 7); const hot = i < 9, q = [[x, y]]; for (let k = 0; k < 6; k++) { a += rnd(-.8, .8); q.push([x += Math.cos(a) * 30, y += Math.sin(a) * 30]); } for (const [c, l] of hot ? [['rgba(40,20,20,.7)', 11], ['#e0602a', 4]] : [['rgba(36,26,30,.55)', 4]]) { g.strokeStyle = c; g.lineWidth = l; g.lineJoin = 'round'; g.beginPath(); q.forEach(p => g.lineTo(...p)); g.stroke(); } } scatter(g, w, h, 60, 5, 14, ['#574648', '#8a7470']); specks(g, w, h, 6000, .07);
+  }],
+  rock: [256, 384, (g, w, h) => { g.fillStyle = '#4a3c42'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { const x = i * 32, y = rnd(0, 60); g.fillStyle = pick(['#5a4a50', '#52434a', '#665459']); g.fillRect(x + 2, 0, 28, h); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + 4, 0, 5, h); g.fillStyle = 'rgba(20,12,16,.5)'; for (let k = y; k < h; k += rnd(70, 130)) g.fillRect(x + 2, k, 28, 4); } g.lineWidth = 5; g.strokeStyle = '#ff7a2a'; for (const x of [62, 190]) { g.beginPath(); let a = x, b = 384; g.moveTo(a, b); while (b > 210) g.lineTo(a += rnd(-14, 14), b -= 28); g.stroke(); } specks(g, w, h, 1500, .08); }],
+  char: [256, 256, (g, w, h) => { g.fillStyle = '#5a4a50'; g.fillRect(0, 0, w, h); scatter(g, w, h, 50, 14, 40, ['#64535a', '#4e4047', '#6d5b60']); specks(g, w, h, 1500, .08); }],
+  lava: [512, 512, (g, w, h) => { g.fillStyle = '#ff7a18'; g.fillRect(0, 0, w, h); scatter(g, w, h, 40, 30, 80, ['rgba(255,170,50,.7)', 'rgba(255,215,110,.6)', 'rgba(235,80,15,.6)']); scatter(g, w, h, 26, 14, 40, ['rgba(110,26,14,.8)', 'rgba(80,20,14,.8)']); }],
+};
+export const surface = k => { if (!late.has(k)) late.set(k, tex[k] ?? canvasTex(...PAINT[k])); return late.get(k); };
+// Vòng đá khắc dưới chân trùm và ở phòng an toàn, thay cho thảm
+export const circleTex = (main, line) => canvasTex(512, 512, g => {
+  g.translate(256, 256); g.fillStyle = main; g.beginPath(); g.arc(0, 0, 246, 0, 7); g.fill(); g.strokeStyle = line; for (const [r, l] of [[236, 10], [196, 4], [96, 7]]) { g.lineWidth = l; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
+  g.fillStyle = line; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * 6.2832); g.translate(0, -216); g.fillRect(-4, -11, 8, 22); g.fillRect(-10, i % 3 * 7 - 9, 20, 5); g.restore(); } g.lineWidth = 6; for (let k = 0; k < 2; k++) { g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * 2.0944 + k * Math.PI; g.lineTo(Math.sin(a) * 192, Math.cos(a) * 192); } g.stroke(); }
+}, false);
+export const rugTex = (main, dark) => canvasTex(512, 384, (g, w, h) => {
+  g.fillStyle = dark; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#d2a349'; g.fillRect(16, 16, w - 32, h - 32);
+  g.fillStyle = main; g.fillRect(24, 24, w - 48, h - 48);
+  g.strokeStyle = '#d2a349'; g.lineWidth = 4; g.strokeRect(52, 52, w - 104, h - 104);
+  g.fillStyle = '#d2a349';
+  for (let x = 76; x < w - 60; x += 45) for (const y of [38, h - 38]) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-6, -6, 12, 12); g.restore(); }
+  g.translate(w / 2, h / 2);                       // huy hiệu: thập tự và vòng tròn
+  g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 78, 0, 7); g.stroke();
+  g.fillRect(-10, -62, 20, 124); g.fillRect(-46, -30, 92, 20);
+  g.setTransform(1, 0, 0, 1, 0, 0); specks(g, w, h, 5000, .06);
+}, false);
+const bannerTex = canvasTex(128, 224, (g, w, h) => {
+  g.fillStyle = '#a62f2b'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w / 2, h - 46); g.lineTo(0, h); g.fill();
+  g.fillStyle = '#e0b04c'; g.fillRect(0, 0, w, 12); g.fillRect(8, 12, 5, 170); g.fillRect(w - 13, 12, 5, 170);
+  g.fillRect(57, 46, 14, 92); g.fillRect(34, 66, 60, 14);
+}, false);
+
+// Vết nứt tỏa ra từ tâm và màn sáng của sóng xung kích
+export const crackTex = canvasTex(512, 512, g => {      // sàn vỡ: khe nứt to ở tâm, nhọn dần ra ngoài, có vài mảnh vỡ nối giữa các khe
+  g.translate(256, 256); const n = 9, ends = [], b = g.createRadialGradient(0, 0, 0, 0, 0, 150); b.addColorStop(0, 'rgba(255,255,255,.75)'); b.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b; g.fillRect(-256, -256, 512, 512); g.fillStyle = g.strokeStyle = '#fff'; g.lineJoin = 'miter';
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + rnd(-.22, .22), len = rnd(140, 240), P = []; for (let k = 0; k <= 5; k++) { const d = len * k / 5, o = k && k < 5 ? rnd(-13, 13) : 0; P.push([Math.cos(a) * d - Math.sin(a) * o, Math.sin(a) * d + Math.cos(a) * o, 13 * (1 - k / 5)]); } ends.push(P); g.beginPath(); P.forEach(([x, y, w]) => g.lineTo(x - Math.sin(a) * w, y + Math.cos(a) * w)); P.reverse().forEach(([x, y, w]) => g.lineTo(x + Math.sin(a) * w, y - Math.cos(a) * w)); P.reverse(); g.fill(); }
+  for (let i = 0; i < n; i++) for (const k of [2, 3]) if (Math.random() < .62) { const p = ends[i][k], r = ends[(i + 1) % n][k]; g.lineWidth = 9 - k * 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo((p[0] + r[0]) / 2 * 1.12 + rnd(-8, 8), (p[1] + r[1]) / 2 * 1.12 + rnd(-8, 8)); g.lineTo(r[0], r[1]); g.stroke(); }
+}, false);
+export const waveTex = canvasTex(8, 128, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(.7, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+
+/* ---------- vật liệu chung ---------- */
+export const M = {
+  steel: mat(0xc3cad4, .32, .75), dark: mat(0x3a3d47, .45, .6), gold: mat(0xe2ae45, .35, .7),
+  wood: mat(0x8a5a2e, .8), leather: mat(0x5d3b22, .85), bone: mat(0xe8dfc6, .8), black: mat(0x15131a, .9),
+  fire: mat(0xff8a2a, .5, 0, 0xff6a10), ice: mat(0x9fe4ff, .2, .1, 0x2b9fe0), rune: mat(0xc45cff, .3, 0, 0x9a2be0),
+  crate: new THREE.MeshStandardMaterial({ map: tex.wood, roughness: .8 }), stone: new THREE.MeshStandardMaterial({ map: tex.top, color: 0xaaa3a8, roughness: .9 }),
+};
+
+/* ---------- vũ khí: phía trước là trục -Y của bàn tay ---------- */
+export const weaponModel = {
+  hammer(g) {
+    put(g, cyl(.04, .04, 1.15), M.wood, 0, -.42); put(g, box(.6, .32, .32, .05), M.dark, 0, -1);
+    for (const s of [-1, 1]) put(g, box(.09, .38, .38, .04), M.gold, s * .27, -1);
+  },
+  bow(g) {
+    const t = put(g, torus(.46, .032, Math.PI), M.wood, 0, .1); t.rotation.z = Math.PI; t.scale.y = .62;
+    put(g, cyl(.008, .008, .92, 5), M.bone, 0, .1).rotation.z = Math.PI / 2;
+    put(g, cyl(.045, .045, .16), M.leather, 0, -.18).rotation.z = Math.PI / 2;
+    put(g, cyl(.014, .014, .7, 6), M.bone, 0, -.06); put(g, cone(.045, .12, 6), M.steel, 0, -.44).rotation.x = Math.PI;
+  },
+};
+const held = { sword: 'w_sword', axe: 'w_axe', dagger: 'w_dagger', great: 'w_great', crossbow: 'w_crossbow', fire: 'w_fire', ice: 'w_ice', staff: 'w_staff', blade: 'w_blade', sbow: 'w_sbow' };   // mẫu KayKit: chỗ cầm ở gốc, mũi hướng lên
+for (const id in held) weaponModel[id] = g => { const m = model(held[id]); m.rotation.x = Math.PI; g.add(m); };
+weaponModel.dark = weaponModel.great;
+for (const id of ['rootbow', 'icescepter', 'fang', 'flame', 'frost', 'venom', 'star', 'thunder', 'totem', 'bomb', 'scepter', 'bonesword', 'spear', 'shuriken', 'flask', 'longbow', 'greatblade', 'ray', 'orbs', 'prism', 'moonblade', 'carrot', 'fish', 'guitar', 'drake', 'phoenix', 'dawn', 'plunger', 'bigplunger', 'lips', 'horse', 'bananas', 'chicken', 'slipper', 'durian', 'book', 'sling', 'broom', 'pan', 'bread', 'wand', 'javelin']) weaponModel[id] = g => { const m = model(id); if (id === 'bomb') m.position.y = -.12; m.scale.setScalar({ horse: 1.4, chicken: 1.4, slipper: 1.25, durian: 1.2, pan: 1.15, sling: 1.2, bananas: 1.15 }[id] ?? 1); if (id === 'horse' || id === 'chicken') m.rotation.y = -Math.PI / 2; g.add(m); };
+export function makeWeapon(id) { const g = new THREE.Group(); weaponModel[id](g); return g; }
+
+/* ---------- nhân vật: hình và chuyển động ở rig.js ---------- */
+function crown(color = 0xe2ae45, r = .27, tall = .17) { const g = new THREE.Group(), m = mat(color, .35, .7); put(g, cyl(r, r * .92, .1, 8), m); for (let i = 0; i < 8; i++) put(g, cone(.05, tall, 5), m, Math.sin(i * .785) * r * .94, .05 + tall / 2, Math.cos(i * .785) * r * .94); return g; }
+const DRESS = {
+  boss(u) { for (const s of [-1, 1]) { const h = new THREE.Group(); put(h, cone(.1, .5, 8), M.bone).rotation.z = -s * .7; onHead(u, h, s * .42, 1.36, 0); } onHead(u, crown(0xe2ae45, .3), 0, 1.6, 0); },
+  skelking(u) { onHead(u, crown(0xe2ae45, .27, .2), 0, 1.56, 0); }, gobking(u) { onHead(u, crown(0xe2ae45, .34, .16), 0, 1.3, 0); },
+  queen(u) { onHead(u, crown(0xbfeaff, .3, .34), 0, 1.4, 0); }, treant(u) { onHead(u, crown(0xe2ae45, .3, .2), 0, 2.02, 0); },
+};
+export function makeUnit(kind, weapon, scale = 1, tint) {   // tint: màu riêng của từng người chơi
+  const u = makeRig(kind === 'slimelet' ? 'slime' : kind, scale, tint?.cape); if (weapon) { u.hand.add(makeWeapon(weapon)); u.gun = weapon; } DRESS[kind]?.(u); return u;
+}
+export function poseUnit(u, dt) { poseRig(u, dt); flash(u, dt); }
+// Nháy trắng khi trúng đòn, ám màu theo trạng thái: cháy cam, độc xanh lá, lạnh xanh dương, choáng vàng
+function flash(u, dt) {
+  u.flash = Math.max(0, (u.flash || 0) - dt * 8); const s = u.frozen > 0 ? 0x8fe0ff : u.stun > 0 ? 0xffe060 : u.burn > 0 ? 0xff6a18 : u.poison > 0 ? 0x5fd02a : u.cold > 0 ? 0x3399ff : u.model.dual ? 0xff1a08 : 0;
+  for (const k of u.model.mats) { if (u.model.off) k.color.setHex(u.model.dual ? 0xff4a34 : 0xffffff); if (u.flash) { k.emissive.setRGB(1, .87, .78); k.emissiveIntensity = u.flash * .9; } else { k.emissive.setHex(s); k.emissiveIntensity = !s ? 0 : u.frozen > 0 ? .75 : u.model.dual ? .34 + .16 * Math.sin(performance.now() / 70) : .42; } }
+}
+
+/* ---------- đồ vật ---------- */
+export const prop = {
+  trunk: () => { const g = new THREE.Group(), o = model(Math.random() < .5 ? 'rock1' : 'rock2'); o.scale.setScalar(1.35); o.rotation.y = rnd(0, 6); g.add(o); return g; }, icepillar: () => { const g = model('icepillar'); g.rotation.y = pick([0, 1.57, 3.14]); return g; }, basalt: () => { const g = new THREE.Group(), o = model(Math.random() < .5 ? 'basalt' : 'rockfire'); o.rotation.y = rnd(0, 6); g.add(o); return g; },
+  rootwall: () => { const g = model('rootwall'); g.rotation.y = rnd(-.4, .4); return g; }, icewall: () => { const g = model('icewall'); g.rotation.y = rnd(-.4, .4); return g; }, rootspike: () => { const g = model('rootspike'); g.rotation.y = rnd(0, 6); return g; }, icespike: () => { const g = model('icespike'); g.rotation.y = rnd(0, 6); return g; },
+  // Đèn trên tường của rừng và hang băng
+  lamp(kind) { const g = model(kind); g.flame = null; return g; },
+  bonewall: () => { const g = model('bonewall'); g.rotation.y = rnd(-.3, .3); return g; }, bonespike: () => { const g = model('bonespike'); g.rotation.y = rnd(0, 6); return g; }, tnt: () => model('tnt'), gas: () => model('gas'), icekeg: () => model('icekeg'),
+  spike() { const g = new THREE.Group(); g.add(model('spikebase')); g.pins = model('spikes'); g.pins.position.y = -.52; g.add(g.pins); return g; },
+  crate() { const g = model(Math.random() < .2 ? 'stackbox' : 'box'); g.rotation.y = rnd(-.12, .12); return g; }, barrel() { const k = Math.random() < .2, g = model(k ? 'keg' : 'barrel'); g.rotation.y = k ? rnd(-.3, .3) : rnd(0, 6); return g; },
+  pillar: () => model(Math.random() < .3 ? 'pillar2' : 'pillar'),
+  torch() { const g = new THREE.Group(), m = model('mount'); m.position.set(0, .82, .2); g.add(m); g.flame = put(g, cone(.1, .34, 8), new THREE.MeshBasicMaterial({ color: 0xffb03a }), 0, 1.62, .24); g.flame.castShadow = false; return g; },
+  banner(kind = 'ban_red') { const g = new THREE.Group(), m = model(kind); m.position.set(0, .12, .1); g.add(m); return g; },
+  bones() { const g = new THREE.Group(); for (const [n, k] of [['ribs', .5], ['skull', 1], ['bone', 1], ['bone', .6]]) if (Math.random() < k) { const m = model(n); m.position.set(rnd(-.35, .35), 0, rnd(-.35, .35)); m.rotation.y = rnd(0, 6); g.add(m); } return g; },
+  decor: name => { const g = model(name); return g; },
+  chest(rich) { const n = rich ? 'chestg' : 'chest', g = model(n), lid = g.lid = model(n + '_lid'); lid.position.set(...K[n].hinge); g.add(lid); return g; },
+  /* ---------- bẫy địa hình của từng khu ---------- */
+  saw(len) {                                        // lưỡi cưa chạy trên rãnh
+    const g = new THREE.Group(), r = put(g, box(1, .03, .22, .01), M.black, 0, .012); r.scale.x = len + 1; r.castShadow = false; for (const s of [-1, 1]) put(g, box(.3, .14, .42, .04), M.dark, s * (len / 2 + .5), .06);
+    const d = g.disc = new THREE.Group(); g.add(d); put(d, cyl(.5, .5, .06, 28), M.steel).rotation.x = Math.PI / 2; put(d, cyl(.16, .16, .12, 12), M.dark).rotation.x = Math.PI / 2; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, t = put(d, cone(.09, .24, 4), M.steel, Math.cos(a) * .55, Math.sin(a) * .55, 0, [1, 1, .4]); t.rotation.z = a - Math.PI / 2 - .5; } return g;
+  },
+  totem() { const g = new THREE.Group(); put(g, box(.86, .5, .86, .06), M.stone, 0, .25); put(g, box(.62, .34, .62, .05), M.stone, 0, .64); const h = g.head = new THREE.Group(); h.position.y = .8; g.add(h); const s = model('skull'); s.scale.setScalar(2.1); h.add(s); g.eye = put(h, ball(.16), new THREE.MeshBasicMaterial({ color: 0x9dff4a, toneMapped: false }), 0, .3, .02); return g; },
+  snare() {                                         // bẫy kẹp có răng, nằm trong cỏ
+    const g = new THREE.Group(); put(g, cyl(.16, .2, .05, 12), M.dark, 0, .03); g.jaw = [-1, 1].map(s => { const j = new THREE.Group(); g.add(j); const t = put(j, torus(.5, .045, Math.PI), M.steel); t.rotation.x = -Math.PI / 2; t.rotation.z = 0; for (let i = 0; i < 7; i++) { const a = (i + .5) / 7 * Math.PI; put(j, cone(.045, .2, 5), M.steel, Math.cos(a) * .5, .1, -Math.sin(a) * .5); } j.rotation.y = s > 0 ? 0 : Math.PI; return j; }); return g;
+  },
+  vent() { const g = new THREE.Group(); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832, m = model('rockfire'); m.scale.setScalar(rnd(.3, .42)); m.position.set(Math.cos(a) * .62, -.04, Math.sin(a) * .62); m.rotation.y = rnd(0, 6); g.add(m); } g.hot = put(g, geo('hole', () => new THREE.CircleGeometry(.56, 20).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: 0x5a1406, toneMapped: false }), 0, .025); g.hot.castShadow = false; return g; },
+  jet() { const g = new THREE.Group(), m = model('grate'); m.position.y = -.28; m.scale.set(.95, 1, 1.9); g.add(m); g.hot = put(g, geo('jh', () => new THREE.PlaneGeometry(.78, .66).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: 0x3a0c06, transparent: true, opacity: .55, toneMapped: false, depthWrite: false }), 0, .03); g.hot.castShadow = false; return g; },
+  icicle() { const g = new THREE.Group(), o = put(g, geo('ck', () => new THREE.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: crackTex, color: 0x2f6f9c, transparent: true, opacity: .6, depthWrite: false }), 0, .026); o.rotation.y = rnd(0, 6); o.castShadow = false; for (let i = 0; i < 3; i++) { const s = model('icespike'), a = rnd(0, 6); s.scale.setScalar(rnd(.16, .26)); s.position.set(Math.cos(a) * .75, 0, Math.sin(a) * .75); g.add(s); } return g; },
+  gate(alongX) { const g = new THREE.Group(); for (const o of [-.33, 0, .33]) { const x = alongX ? o : 0, z = alongX ? 0 : o; put(g, cyl(.06, .06, 1.35, 8), M.dark, x, .68, z); put(g, cone(.09, .24, 8), M.steel, x, 1.45, z); } for (const y of [.4, 1]) put(g, alongX ? box(1, .08, .08, .02) : box(.08, .08, 1, .02), M.dark, 0, y); return g; },
+  // Cổng dịch chuyển: vòm đá có xoáy sáng, trước mặt là vòng phép với mũi tên chạy vào cổng. bars: song sắt khi cổng khóa
+  portal() {
+    const g = new THREE.Group(), a = new THREE.Group(), glowing = (map, o = 1) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: o, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    a.position.z = -1; a.rotation.x = -.3; g.add(a); const st = model('arch'); a.add(st); g.lit = st.children[1].material = lit.clone();
+    g.dark = put(a, geo('vor', () => new THREE.CircleGeometry(1.62, 40)), new THREE.MeshBasicMaterial({ color: 0x120a24 }), 0, 1.72, -.06, [1, 1.05, 1]);
+    g.swirl = [put(a, geo('vor', 0), glowing(vortexTex), 0, 1.72, -.02), put(a, geo('vor', 0), glowing(vortexTex, .75), 0, 1.72, .02, [.66, .66, 1])]; g.core = put(a, geo('vor', 0), glowing(tex.glow), 0, 1.72, .05, [.5, .5, 1]);
+    g.bars = new THREE.Group(); a.add(g.bars); for (let i = -3; i <= 3; i++) { const h = 1.75 + Math.sqrt(1 - (i / 4) ** 2) * 1.35; put(g.bars, cyl(.055, .055, h, 8), M.dark, i * .42, h / 2, .16); } for (const y of [.75, 1.7]) put(g.bars, box(3, .12, .1, .03), M.dark, 0, y, .16); put(g.bars, box(.5, .46, .2, .05), M.gold, 0, 1.25, .24); put(g.bars, torus(.17, .05, Math.PI), M.steel, 0, 1.47, .24);
+    g.pad = put(g, geo('pad', () => new THREE.PlaneGeometry(3, 3).rotateX(-Math.PI / 2)), glowing(padTex), 0, .035, 0);
+    g.arrows = [0, 1, 2].map(i => put(g, geo('chev', () => new THREE.ShapeGeometry(new THREE.Shape([[-.42, 0], [0, .36], [.42, 0], [.42, .2], [0, .56], [-.42, .2]].map(p => new THREE.Vector2(...p)))).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false }), 0, .06, 1.9 - i * .55));
+    g.beam = put(g, geo('beam', () => new THREE.CylinderGeometry(1.15, 1.25, 2.6, 32, 1, true)), glowing(beamTex, .5), 0, 1.3, 0); g.beam.material.blending = THREE.AdditiveBlending;
+    for (const o of [g.dark, ...g.swirl, g.core, g.pad, ...g.arrows, g.beam]) o.castShadow = o.receiveShadow = false; return g;
+  },
+};
+const vortexTex = canvasTex(512, 512, (g, w) => {
+  const c = w / 2; g.translate(c, c); const r = g.createRadialGradient(0, 0, 0, 0, 0, c); r.addColorStop(0, '#f4fbff'); r.addColorStop(.22, '#8fdcff'); r.addColorStop(.55, '#6a45ff'); r.addColorStop(.9, '#3a1390'); r.addColorStop(1, 'rgba(40,10,110,0)'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, c, 0, 7); g.fill();
+  for (let k = 0; k < 10; k++) { g.strokeStyle = ['rgba(190,240,255,.85)', 'rgba(30,8,90,.6)', 'rgba(205,130,255,.75)', 'rgba(30,8,90,.5)', 'rgba(120,200,255,.6)'][k % 5]; for (let i = 0; i < 46; i++) { const f = i / 46, q = j => { const u = j / 46, a = k / 10 * 6.2832 + u * 3.6, d = 18 + u * (c - 30); return [Math.cos(a) * d, Math.sin(a) * d]; }; g.lineWidth = 3 + 20 * Math.sin(f * Math.PI); g.lineCap = 'round'; g.beginPath(); g.moveTo(...q(i)); g.lineTo(...q(i + 1)); g.stroke(); } }
+}, false);
+const padTex = canvasTex(512, 512, (g, w) => {
+  g.translate(w / 2, w / 2); const r = g.createRadialGradient(0, 0, 40, 0, 0, 215); r.addColorStop(0, 'rgba(120,90,255,.55)'); r.addColorStop(1, 'rgba(90,60,220,.18)'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, 215, 0, 7); g.fill();
+  g.strokeStyle = '#b9ecff'; g.lineWidth = 12; g.beginPath(); g.arc(0, 0, 215, 0, 7); g.stroke(); g.strokeStyle = '#a77bff'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 178, 0, 7); g.stroke();
+  g.fillStyle = '#d9f6ff'; for (let i = 0; i < 16; i++) { g.save(); g.rotate(i / 16 * 6.2832); g.translate(0, -197); g.fillRect(-3, -12, 6, 24); g.fillRect(-9, i % 3 * 7 - 9, 18, 5); g.restore(); }
+}, false);
+const beamTex = canvasTex(64, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, 'rgba(120,90,255,0)'); r.addColorStop(1, 'rgba(150,200,255,.75)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+
+/* Chụp ảnh vũ khí 3D làm icon HUD */
+export function portraits(kinds) {                 // ảnh chân dung để chọn nhân vật
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(144, 144); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.5;
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .1, 20); s.add(new THREE.HemisphereLight(0xffffff, 0x665544, 2)); const d = new THREE.DirectionalLight(0xfff0d0, 3); d.position.set(-2, 3, 4); s.add(d);
+  const out = kinds.map(k => { const m = makeUnit(k, null), u = { model: m, hero: true, x: 0, z: 0, vx: 0, vz: 0, aim: .32 }; for (let i = 0; i < 9; i++) poseUnit(u, 1 / 60); s.add(m.root); m.root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m.mesh), top = b.max.y, h = top * .66; cam.position.set(0, top - h * .42, h / .42); cam.lookAt(0, top - h * .5, 0); r.render(s, cam); s.remove(m.root); return r.domElement.toDataURL(); });
+  r.dispose(); r.forceContextLoss(); return out;
+}
+export function weaponIcons(ids) {
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(160, 160);
+  const s = new THREE.Scene(), cam = new THREE.OrthographicCamera(-.75, .75, .75, -.75, .1, 10); cam.position.set(0, 0, 4);
+  s.add(new THREE.HemisphereLight(0xffffff, 0x665544, 3)); const d = new THREE.DirectionalLight(0xfff0d0, 3); d.position.set(-1, 2, 3); s.add(d);
+  const out = {};
+  for (const id of ids) {
+    const g = makeWeapon(id), h = new THREE.Group(); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3());
+    g.position.sub(c); h.add(g); const pet = id === 'horse' || id === 'chicken'; h.rotation.set(.35, .35, pet ? -Math.PI / 2 : 2.35); h.scale.setScalar((id === 'book' ? 1 : id === 'bananas' || id === 'sling' || pet ? 1.15 : 1.35) / Math.max(b.max.y - b.min.y, b.max.x - b.min.x)); s.add(h); r.render(s, cam); out[id] = r.domElement.toDataURL(); s.remove(h);
+  }
+  r.dispose(); r.forceContextLoss(); return out;
+}

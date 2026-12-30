@@ -1,0 +1,194 @@
+// Sinh hầm ngục ngẫu nhiên, dựng hình và xử lý va chạm. Ô thứ i có tâm tại tọa độ i.
+import * as THREE from 'three';
+import { tex, rugTex, circleTex, surface, shape, skin, lamp, prop, rnd, box } from './models.js';
+
+const PX = 27, PZ = 23, G = 3;
+export const MW = G * PX + 6, MH = G * PZ + 6;
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// Mỗi tầng một khu. decor: vật nhỏ trên sàn, top: vật trên tường. lamp: màu đèn. Khu tự nhiên không có thảm và cờ
+const CASTLE = { ground: 'floor', side: 'brick', top: 'top', pillar: 'pillar', wallUp: 'bonewall', spike: 'bonespike', lamp: 0xff8a30, sun: 0xffe2b0, sky: 0xcfd8ff, earth: 0x6b5442, light: 2.8, back: 0x0d0b10 };
+export const THEMES = [
+  { ...CASTLE, ban: ['ban_blue'], near: ['candles', 'keg'], name: 'Phòng chờ', floor: 0xc0ab8c, wall: 0x8c8296, rug: ['#28497c', '#14243f'] },
+  { ...CASTLE, ban: ['ban_red', 'ban_red2'], near: ['candles', 'keg', 'rubble', 'stackbox'], trap: ['saw'], name: 'Hầm lâu đài', floor: 0xb9b2ae, wall: 0x9a94a6, rug: ['#8f2b2b', '#4e1518'] },
+  { ...CASTLE, ban: ['ban_green'], near: ['grave1', 'grave2', 'coffin', 'skullcandle', 'grave1'], trap: ['totem'], name: 'Mộ cổ rêu phong', floor: 0x9db08e, wall: 0x7d9080, rug: ['#2f6b4c', '#173527'] },
+  { wild: 'forest', trap: ['snare'], name: 'Rừng nguyền', ground: 'grass', side: 'hedge', top: 'moss', floor: 0xc9d2b4, wall: 0xb4c8a0, pillar: 'trunk', wallTop: ['pine1', 'pine2', 'oak1', 'dead3'], decor: ['fern', 'rock1'], torch: 'shroomlamp', wallUp: 'rootwall', spike: 'rootspike', lamp: 0x6dffb0, sun: 0xfff0b8, sky: 0xd4f0d0, earth: 0x4e6a3a, light: 2.7, back: 0x0a120c, ring: ['rgba(72,60,40,.6)', '#b8d86a'] },
+  { wild: 'ice', trap: ['icicle'], name: 'Hang băng', ground: 'ice', side: 'icewall', top: 'snow', floor: 0xa4b8cc, wall: 0xa8bcd4, pillar: 'icepillar', wallTop: ['spire', 'snow1', 'snow2'], decor: ['rockice', 'snowrock'], torch: 'icelamp', wallUp: 'icewall', spike: 'icespike', lamp: 0x58c8ff, sun: 0xdcebff, sky: 0xb8d4ff, earth: 0x4a6486, light: 2.3, back: 0x080d18, ring: ['rgba(40,80,125,.55)', '#c8f2ff'] },
+  { wild: 'fire', trap: ['vent'], name: 'Lòng núi lửa', ground: 'ash', side: 'rock', top: 'char', floor: 0xc0b0aa, wall: 0xa8949a, pillar: 'basalt', wallTop: ['crag', 'dead1', 'dead2'], decor: ['cinder', 'rockfire'], spike: 'bonespike', lamp: 0xff6a20, sun: 0xffc896, sky: 0xffc8b0, earth: 0x9a4a2c, light: 3.1, back: 0x140706, ring: ['rgba(40,16,16,.6)', '#ff8a30'] },
+  { ...CASTLE, ban: ['ban_dark'], near: ['skullcandle', 'post', 'rubble', 'candles'], trap: ['jet', 'saw'], name: 'Điện Hắc Vương', floor: 0xb08f8a, wall: 0x7c6470, rug: ['#5a2470', '#2c1038'] },
+];
+export const LAST = THEMES.length - 1;
+export const idx = (x, z) => z * MW + x;
+// Số ngẫu nhiên theo hạt giống: cùng hạt giống thì mọi máy dựng ra cùng một hầm
+const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+function layout(floor, R) {
+  if (!floor) return [{ gx: 1, gz: 1, type: 'start', cx: 3 + PX + 13, cz: 3 + PZ + 11, links: [], gates: [], seen: true, hw: 7, hh: 5, done: true }];   // tầng 0: phòng chờ
+  const pick = a => a[Math.floor(R() * a.length)];
+  for (;;) {
+    const path = [[Math.floor(R() * G), Math.floor(R() * G)]], has = (x, z) => path.some(p => p[0] === x && p[1] === z);
+    const free = (x, z) => x >= 0 && z >= 0 && x < G && z < G && !has(x, z);
+    while (path.length < 5) {
+      const [x, z] = path.at(-1), o = DIRS.map(d => [x + d[0], z + d[1]]).filter(p => free(...p));
+      if (!o.length) break; path.push(pick(o));
+    }
+    if (path.length < 5) continue;
+    const side = path.slice(1, 4).flatMap((p, i) => DIRS.map(d => [p[0] + d[0], p[1] + d[1], i + 1])).filter(p => free(p[0], p[1]));
+    if (!side.length) continue;
+    const types = ['start', 'fight', 'fight', 'fight', 'boss'];
+    const room = ([gx, gz], type) => ({
+      gx, gz, type, cx: 3 + gx * PX + 13, cz: 3 + gz * PZ + 11, links: [], gates: [], seen: false,
+      hw: type === 'boss' ? 7 + Math.min(floor, 3) : type === 'fight' ? 7 + Math.floor(R() * 3) : 5, hh: type === 'boss' ? 5 + Math.min(floor, 3) : type === 'fight' ? 5 + Math.floor(R() * 3) : 4,
+      done: type !== 'fight' && type !== 'boss',
+    });
+    const rooms = path.map((p, i) => room(p, types[i])), t = pick(side), extra = room(t, 'treasure');
+    rooms.push(extra);
+    const link = (a, b) => { a.links.push(b); b.links.push(a); };
+    for (let i = 0; i < 4; i++) link(rooms[i], rooms[i + 1]);
+    link(rooms[t[2]], extra);
+    return rooms;
+  }
+}
+
+export function buildLevel(floor, scene, seed) {
+  const R = seeded(seed), choose = a => a[Math.floor(R() * a.length)];
+  const theme = THEMES[floor], wild = theme.wild, rooms = layout(floor, R), root = new THREE.Group(); scene.add(root);
+  const cell = new Uint8Array(MW * MH), props = new Map(), gates = new Map(), torches = [], spikes = [], traps = [], ice = new Set(), lava = new Set(), fixed = new Set();
+  const at = (x, z) => x >= 0 && z >= 0 && x < MW && z < MH ? cell[idx(x, z)] : 0;
+  const add = (o, x, z) => { o.position.set(x, 0, z); root.add(o); return o; };
+
+  for (const r of rooms) for (let x = r.cx - r.hw; x <= r.cx + r.hw; x++) for (let z = r.cz - r.hh; z <= r.cz + r.hh; z++) cell[idx(x, z)] = 1;
+  const gate = (r, x, z, alongX) => { const o = add(prop.gate(alongX), x, z); o.position.y = -1.7; o.visible = false; const g = { room: r, x, z, o, up: 0 }; r.gates.push(g); gates.set(idx(x, z), g); };
+  for (const a of rooms) for (const b of a.links) {
+    if (b.gx > a.gx) {
+      for (let x = a.cx + a.hw + 1; x < b.cx - b.hw; x++) for (let k = -1; k < 2; k++) cell[idx(x, a.cz + k)] = 1;
+      for (let k = -1; k < 2; k++) { gate(a, a.cx + a.hw + 1, a.cz + k, false); gate(b, b.cx - b.hw - 1, a.cz + k, false); }
+    }
+    if (b.gz > a.gz) {
+      for (let z = a.cz + a.hh + 1; z < b.cz - b.hh; z++) for (let k = -1; k < 2; k++) cell[idx(a.cx + k, z)] = 1;
+      for (let k = -1; k < 2; k++) { gate(a, a.cx + k, a.cz + a.hh + 1, true); gate(b, a.cx + k, b.cz - b.hh - 1, true); }
+    }
+  }
+
+  // Sàn: một lưới duy nhất, tối dần sát tường (bóng góc nướng vào màu đỉnh)
+  const pos = [], uv = [], col = [], ind = [], nor = [];
+  for (let z = 0; z < MH; z++) for (let x = 0; x < MW; x++) if (at(x, z)) {
+    const n = pos.length / 3, v = rnd(.93, 1.05);
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const w = !at(x + a, z) + !at(x, z + b) + !at(x + a, z + b);
+      pos.push(x + a / 2, 0, z + b / 2); uv.push((x + a / 2) / 4, -(z + b / 2) / 4); nor.push(0, 1, 0);
+      const k = v * (1 - .17 * w); col.push(k, k, k);
+    }
+    ind.push(n, n + 2, n + 1, n, n + 3, n + 2);
+  }
+  const fg = new THREE.BufferGeometry();
+  fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  fg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); fg.setIndex(ind);
+  const fl = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: surface(theme.ground), bumpMap: surface(theme.ground), bumpScale: 2, color: theme.floor, vertexColors: true, roughness: .88 }));
+  fl.receiveShadow = true; root.add(fl);
+
+  // Tường
+  const wall = [];
+  for (let z = 0; z < MH; z++) for (let x = 0; x < MW; x++) if (!at(x, z)) {
+    let d = 9; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (at(x + a, z + b)) d = Math.min(d, Math.max(Math.abs(a), Math.abs(b)));
+    if (d <= 4) wall.push([x, z, d]);
+  }
+  const side = new THREE.MeshStandardMaterial({ map: surface(theme.side), bumpMap: surface(theme.side), bumpScale: 2, color: theme.wall, roughness: .9 });
+  const top = new THREE.MeshStandardMaterial({ map: surface(theme.top), color: theme.wall, roughness: .9 });
+  const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1.5, 1), [side, side, top, top, side, side], wall.length), mx = new THREE.Matrix4(), c = new THREE.Color();
+  wall.forEach(([x, z, d], i) => { mx.makeTranslation(x, .75 + (d > 1 ? rnd(-.05, .02) : .04), z); wm.setMatrixAt(i, mx); wm.setColorAt(i, c.setScalar([0, 1.12, .62, .36, .18][d] * rnd(.94, 1.05))); });
+  wm.castShadow = wm.receiveShadow = true; root.add(wm);
+
+  // Vẽ theo lô: hàng trăm cây, băng, đá chỉ tốn vài lần vẽ
+  const own = [], crowd = (name, list) => { if (!list.length) return; for (const p of ['b', 'g']) { const g = shape(name, p); if (!g) continue; const im = new THREE.InstancedMesh(g, p === 'b' ? skin : lamp, list.length), o = new THREE.Object3D(); list.forEach(([x, y, z, s], i) => { o.position.set(x, y, z); o.rotation.y = rnd(0, 6.28); o.scale.set(s, s * rnd(.9, 1.15), s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = p === 'b'; im.receiveShadow = true; root.add(im); own.push(im); } };
+  if (wild) {                                        // cây to không đứng sát mép phía nam phòng để khỏi che tầm nhìn
+    const tops = theme.wallTop.map(() => []); for (const [x, z, d] of wall) { const south = at(x, z - 1) || at(x, z - 2) || at(x, z - 3); if (d > 3 || south || Math.random() > (d === 1 ? .16 : .3)) continue; tops[Math.floor(Math.random() * tops.length)].push([x + rnd(-.25, .25), 1.42, z + rnd(-.25, .25), rnd(.7, 1.1) * (d === 1 ? .7 : 1)]); }
+    theme.wallTop.forEach((n, i) => crowd(n, tops[i]));
+  }
+  const small = [];
+  for (const r of rooms) {
+    const zN = r.cz - r.hh - .5;                    // mặt tường phía bắc
+    for (let x = r.cx - r.hw + 1; x < r.cx + r.hw; x++) if (!at(x, r.cz - r.hh - 1)) {
+      const k = Math.abs(x - r.cx);
+      if (k % 6 === 3) { const t = add(theme.torch ? prop.lamp(theme.torch) : prop.torch(), x, zN); torches.push({ x, z: zN + .35, o: t }); }
+      else if (!wild && k % 6 === 5 && k < r.hw) add(prop.banner(theme.ban[Math.floor(k / 6) % theme.ban.length]), x, zN);
+      if (!wild && r.type !== 'start' && k % 3 === 1 && Math.random() < .55) { const o = add(prop.decor(theme.near[Math.floor(Math.random() * theme.near.length)]), x, zN + .42); o.scale.setScalar(.85); o.rotation.y = rnd(-.15, .15); }
+    }
+    if (r.type !== 'fight') {
+      const w = r.type === 'boss' ? 8 : 5, m = new THREE.Mesh(new THREE.PlaneGeometry(w, wild ? w : w * .75), new THREE.MeshStandardMaterial({ map: wild ? circleTex(...theme.ring) : rugTex(...theme.rug), roughness: 1, transparent: !!wild, depthWrite: !wild })); own.push(m.geometry, m.material.map, m.material);
+      m.rotation.x = -Math.PI / 2; m.position.set(r.cx, .015, r.cz); m.receiveShadow = true; root.add(m);
+    }
+    const block = (kind, x, z) => { if (at(x, z) && !props.has(idx(x, z))) props.set(idx(x, z), { kind, x, z, hp: kind === 'pillar' ? 1e9 : ['crate', 'barrel'].includes(kind) ? 8 : 3, o: add(prop[kind === 'pillar' ? theme.pillar : kind](), x, z) }); };
+    if (r.type === 'fight' || r.type === 'boss') {
+      const n = r.type === 'boss' ? 1 : 3;          // xếp đối xứng bốn góc, chừa lối vào cửa
+      for (let i = 0; i < n; i++) {
+        const dx = 3 + Math.floor(R() * (r.hw - 3)), dz = 2 + Math.floor(R() * (r.hh - 2)), kind = r.type === 'boss' || i === 0 ? 'pillar' : choose(['crate', 'barrel', 'crate', 'barrel', 'tnt', 'tnt', 'gas', 'icekeg']);
+        for (const a of [-1, 1]) for (const b of [-1, 1]) { block(kind, r.cx + a * dx, r.cz + b * dz); if (kind === 'crate' && dx + 1 < r.hw) block('crate', r.cx + a * (dx + 1), r.cz + b * dz); }
+      }
+      if (r.type === 'fight' && R() < .75) {        // bẫy chông, đối xứng qua giữa phòng
+        const dx = 1 + Math.floor(R() * (r.hw - 2)), dz = Math.floor(R() * (r.hh - 1)), wide = R() < .5;
+        for (const a of [-1, 1]) for (const b of dz ? [-1, 1] : [1]) for (let k = 0; k < 2; k++) { const x = r.cx + a * (dx + (wide ? k : 0)), z = r.cz + b * (dz + (wide ? 0 : k)); if (at(x, z) && Math.abs(z - r.cz) <= r.hh && !props.has(idx(x, z)) && !spikes.some(s => s.x === x && s.z === z)) spikes.push({ x, z, o: add(prop.spike(), x, z), up: 0 }); }
+      }
+      // Sàn riêng của khu: mặt băng trơn, hồ dung nham. Chừa giữa phòng và lối thẳng từ cửa
+      if (wild === 'ice' || wild === 'fire') {
+        const set = wild === 'ice' ? ice : lava, n = wild === 'ice' ? 2 : r.type === 'boss' ? 1 : 1 + (R() < .5);
+        for (let i = 0; i < n; i++) { const w = 2 + Math.floor(R() * 3), h = 2 + Math.floor(R() * 2), dx = 3 + Math.floor(R() * Math.max(1, r.hw - 3 - w)), dz = 2 + Math.floor(R() * Math.max(1, r.hh - 1 - h));
+          for (const a of [-1, 1]) for (const b of [-1, 1]) for (let p = 0; p < w; p++) for (let q = 0; q < h; q++) { if (w > 2 && h > 2 && (p === 0 || p === w - 1) && (q === 0 || q === h - 1)) continue; const x = r.cx + a * (dx + p), z = r.cz + b * (dz + q), c = idx(x, z); if (Math.abs(x - r.cx) < r.hw && Math.abs(z - r.cz) < r.hh && !props.has(c) && !spikes.some(s => s.x === x && s.z === z)) set.add(c); } }
+      }
+      // Bẫy riêng của khu, đặt theo hạt giống nên máy nào cũng giống nhau
+      if (r.type === 'fight') for (const kind of theme.trap) {
+        const free = (x, z) => at(x, z) && !props.has(idx(x, z)) && !lava.has(idx(x, z)) && !ice.has(idx(x, z)) && !spikes.some(s => s.x === x && s.z === z) && !traps.some(t => t.kind !== 'saw' && Math.hypot(t.x - x, t.z - z) < 1.6) && Math.abs(x - r.cx) < r.hw && Math.abs(z - r.cz) < r.hh;
+        const set = (x, z, o) => traps.push({ kind, room: r, x, z, t: 0, k: 0, o: add(kind === 'saw' ? prop.saw(o.len) : prop[kind](), x, z), ...o });
+        if (kind === 'saw') for (const s of [-1, 1]) { const rows = []; for (let dz = 2; dz < r.hh; dz++) { let a = 0, best = [0, 0]; for (let x = r.cx - r.hw + 1; x <= r.cx + r.hw; x++) { if (x < r.cx + r.hw && free(x, r.cz + s * dz)) { a++; if (a > best[1]) best = [x, a]; } else a = 0; } if (best[1] >= 5) rows.push([dz, best[0] - best[1] + 1, best[0]]); } if (rows.length) { const [dz, a, b] = choose(rows); set((a + b) / 2, r.cz + s * dz, { len: b - a, v: 2.6 + R(), t: R() * 3 }); } if (theme.trap.length > 1) break; }
+        else if (kind === 'jet') { const dz = 1 + Math.floor(R() * Math.max(1, r.hh - 2)); for (const s of [-1, 1]) for (let i = -3; i <= 3; i += 2) if (free(r.cx + i, r.cz + s * dz)) set(r.cx + i, r.cz + s * dz, { t: (i + 3) * .28 + (s > 0 ? 1.7 : 0) }); }
+        else { const n = { totem: 2, snare: 6, icicle: 6, vent: 4 }[kind]; for (let i = 0, k = 0; i < 60 && k < n; i++) { const x = r.cx + Math.round((R() * 2 - 1) * (r.hw - 1)), z = r.cz + Math.round((R() * 2 - 1) * (r.hh - 1)); if (free(x, z) && Math.hypot(x - r.cx, z - r.cz) > 1.5 && Math.abs(x - r.cx) > 1 && Math.abs(z - r.cz) > 1) { set(x, z, { t: R() * 4, a: R() * 6 }); if (kind === 'totem') fixed.add(idx(x, z)); k++; } } }
+      }
+      if (wild) for (let i = 0; i < 14; i++) { const e = i % 2 ? [rnd(-r.hw, r.hw), Math.sign(rnd(-1, 1)) * (r.hh - rnd(-.2, .7))] : [Math.sign(rnd(-1, 1)) * (r.hw - rnd(-.2, .7)), rnd(-r.hh, r.hh)], x = r.cx + e[0], z = r.cz + e[1], c = idx(Math.round(x), Math.round(z)); if (!props.has(c) && !lava.has(c) && !ice.has(c) && !fixed.has(c)) small.push([x, 0, z, rnd(.6, 1)]); }
+      else for (let i = 0; i < 3; i++) add(prop.bones(), r.cx + rnd(-r.hw + 1, r.hw - 1), r.cz + rnd(-r.hh + 1, r.hh - 1));
+    } else for (const a of [-1, 1]) { block('barrel', r.cx + a * r.hw, r.cz + r.hh); block(choose(['crate', 'barrel']), r.cx + a * r.hw, r.cz - r.hh); }
+  }
+
+  if (wild) theme.decor.forEach((n, i) => crowd(n, small.filter((_, k) => k % 3 === 2 === (i === 1)).map(([x, y, z, s]) => [x, y, z, i ? s * .6 : s])));
+  const pool = (set, map, y, o) => {                 // mặt hồ: mép lượn, nối liền các ô cạnh nhau
+    if (!set.size) return null; const p = [], u = [], c = [], I = [], has = (x, z) => set.has(idx(x, z));
+    for (const k of set) { const x = k % MW, z = Math.floor(k / MW), n = p.length / 3, N = 8; for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const a = i / N - .5, b = j / N - .5; let e = Math.sin((x + a) * 5.3 + (z + b) * 2.1) * .08 + Math.sin((z + b) * 6.1 - (x + a) * 1.7) * .08; for (let q = -1; q < 2; q++) for (let w = -1; w < 2; w++) if (has(x + q, z + w)) e += Math.max(0, 1 - ((a - q) ** 2 + (b - w) ** 2) / 1.69) ** 2; p.push(x + a, y, z + b); u.push((x + a) / 3, (z + b) / 3); const v = Math.max(0, Math.min(1, (e - .76) / .1)), s = map ? Math.max(.12, Math.min(1, (e - .86) / .22)) : 1; c.push(s, s * (map ? s : 1), s * (map ? s : 1), v); } for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const q = n + i * (N + 1) + j; I.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); own.push(g, o);
+    const m = new THREE.Mesh(g, o); m.receiveShadow = true; root.add(m); if (map) o.map = map; return m;
+  };
+  pool(ice, null, .02, new THREE.MeshStandardMaterial({ color: 0x4fb4ec, vertexColors: true, transparent: true, opacity: .85, roughness: .06, metalness: .15, depthWrite: false }));
+  const hot = pool(lava, surface('lava'), .02, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, toneMapped: false, depthWrite: false }));
+
+  const all = [...props.values()]; all.forEach((p, i) => p.i = i);
+  const L = {
+    all, spikes, traps, theme, ice, lava, hot, walls: new Set(), seed, floor, rooms, root, torches, gates, props, cell,
+    solid(x, z) {
+      if (!at(x, z)) return true;
+      const i = idx(x, z), g = gates.get(i);
+      return props.has(i) || fixed.has(i) || L.walls.has(i) || !!(g && g.room.locked);
+    },
+    // Đẩy hình tròn ra khỏi các ô đặc. Trả về true nếu có chạm.
+    push(u) {
+      let hit = false; const cx = Math.round(u.x), cz = Math.round(u.z);
+      for (let x = cx - 1; x <= cx + 1; x++) for (let z = cz - 1; z <= cz + 1; z++) if (L.solid(x, z)) {
+        const qx = Math.max(x - .5, Math.min(u.x, x + .5)), qz = Math.max(z - .5, Math.min(u.z, z + .5)), dx = u.x - qx, dz = u.z - qz, d = Math.hypot(dx, dz);
+        if (d < u.r && d > 1e-6) { u.x = qx + dx / d * u.r; u.z = qz + dz / d * u.r; hit = true; }
+      }
+      return hit;
+    },
+    sees(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / .3); for (let i = 1; i < n; i++) if (L.solid(Math.round(a.x + (b.x - a.x) * i / n), Math.round(a.z + (b.z - a.z) * i / n))) return false; return true; },
+    roomAt(x, z, m = 0) { return rooms.find(r => Math.abs(x - r.cx) <= r.hw + .5 - m && Math.abs(z - r.cz) <= r.hh + .5 - m); },
+    // Bản đồ khoảng cách tới người chơi để quái đi vòng vật cản
+    flow: new Int16Array(MW * MH),
+    updateFlow(ps, r) {
+      L.flow.fill(-1); const q = ps.map(p => [Math.round(p.x), Math.round(p.z)]); for (const c of q) L.flow[idx(...c)] = 0;
+      for (let i = 0; i < q.length; i++) { const [x, z] = q[i], d = L.flow[idx(x, z)]; for (const [a, b] of DIRS) { const nx = x + a, nz = z + b; if (Math.abs(nx - r.cx) > r.hw || Math.abs(nz - r.cz) > r.hh || L.flow[idx(nx, nz)] >= 0 || L.solid(nx, nz)) continue; L.flow[idx(nx, nz)] = d + 1; q.push([nx, nz]); } }
+    },
+    path(u) {
+      const x = Math.round(u.x), z = Math.round(u.z); let best = L.flow[idx(x, z)], to = null; if (best < 0) best = 9999;
+      for (const [a, b] of DIRS) { const f = L.flow[idx(x + a, z + b)]; if (f >= 0 && f < best) { best = f; to = [x + a - u.x, z + b - u.z]; } }
+      return to;
+    },
+    spot(r, ps, min = 4) { for (let i = 0; i < 200; i++) { const x = r.cx + Math.floor(rnd(-r.hw + 1, r.hw)), z = r.cz + Math.floor(rnd(-r.hh + 1, r.hh)); if (!L.solid(x, z) && ps.every(p => Math.hypot(x - p.x, z - p.z) > min)) return { x, z }; } return { x: r.cx, z: r.cz }; },
+    destroy() { scene.remove(root); fg.dispose(); wm.dispose(); for (const o of own) o.dispose(); },
+  };
+  return L;
+}
