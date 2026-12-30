@@ -49,7 +49,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 #pad #tHit{right:96px;bottom:20px;width:104px;height:104px;border-width:3px}#pad #tRage{right:14px;bottom:14px;width:74px;height:74px}#pad #tSwap{right:22px;bottom:100px;width:58px;height:58px}#pad #tDash{right:98px;bottom:134px;width:58px;height:58px}
 #pad img{position:absolute;inset:13%;width:74%;height:74%;object-fit:contain;pointer-events:none}#pad #tSwap img{opacity:.8}
 #pad svg{position:absolute;inset:22%;width:56%;height:56%;fill:currentColor;transition:opacity .2s}
-#tHit svg,#tSwap svg,#pad.ride #tHit>:not(svg),#pad.ride #tSwap img{display:none}#pad.ride #tHit svg,#pad.ride #tSwap svg{display:block}#pad.ride #tHit{color:var(--m);border-color:var(--m)!important}#pad.ride #tSwap{color:#ffd070;border-color:#ffd070!important}
+#tHit svg,#tSwap svg,#pad.ride #tHit>img,#pad.ride #tSwap img{display:none}#pad.ride #tHit svg,#pad.ride #tSwap svg{display:block}#pad.ride #tHit{color:var(--m);border-color:var(--m)!important}#pad.ride #tSwap{color:#ffd070;border-color:#ffd070!important}
 #pad .ring{position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1turn),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px))}
 #pad .sec{position:absolute;inset:0;display:grid;place-items:center;font-size:27px;font-weight:700;color:#fff;text-shadow:0 0 4px #000,0 2px 4px #000}
 #tRage,#tDash{--p:1;--c:#8fd8ff}#pad .wait{color:#d8cdb8}#pad .wait svg{opacity:.25}#pad #tDash.wait svg{opacity:.4}#pad #tRage.wait{--c:#b9ab90}
@@ -139,7 +139,7 @@ button:focus-visible{outline:3px solid #fff}
   <p class="how">Kéo nửa trái màn hình để chạy. Giữ nút vũ khí to, nhân vật tự ngắm quái gần nhất. Nên xoay ngang máy.</p>
   <ul class="keys"><li>Di chuyển<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></li><li>Đánh, giữ để đánh liên tục<span><kbd>Chuột trái</kbd></span></li><li>Dùng chiêu<span><kbd>Chuột phải</kbd></span></li><li>Lướt né đòn<span><kbd>Space</kbd></span></li><li>Đổi vũ khí<span><kbd>Q</kbd></span></li><li>Nhặt đồ, mở rương<span><kbd>E</kbd></span></li><li>Dung hợp hai vũ khí<span><kbd>G</kbd></span></li><li>Lên thú cưỡi<span><kbd>E</kbd></span></li><li>Xuống thú cưỡi<span><kbd>Q</kbd></span></li><li>Tạm dừng<span><kbd>Esc</kbd></span></li><li>Tắt tiếng<span><kbd>M</kbd></span></li></ul>
   <p>Cưỡi thú thì đánh bằng chiêu của thú, và thú đỡ đòn thay bạn. Muốn dùng vũ khí thì xuống. Uống bình khi đang cưỡi thì thú được hồi trước.</p>
-  <p>Máu không tự hồi. Mở rương mới có bình máu: bình nhỏ +3, bình lớn hồi đầy.</p>
+  <p>Giáp tự hồi 1 điểm sau mỗi 3 giây không trúng đòn. Máu không tự hồi. Mở rương mới có bình máu: bình nhỏ +3, bình lớn hồi đầy.</p>
   <p>Cầm đúng hai món hợp nhau thì nút Dung hợp hiện ra, ghép chúng thành một vũ khí mạnh hơn. <button class="link" data-mix>Xem công thức</button></p>
   <button id="bHow">Đã hiểu</button><p class="credit">Mẫu 3D: KayKit của Kay Lousberg và Quaternius (CC0)</p></dialog>
 <dialog id="mix" aria-labelledby="mixT"><h2 id="mixT">Công thức dung hợp</h2><p>Cầm hai món bên trái để ghép thành món bên phải. Khi đang chơi, công thức có món bạn cầm nằm trên cùng.</p><ul id="mixRows"></ul><button id="bMix">Đóng</button></dialog>
