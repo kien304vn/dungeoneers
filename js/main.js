@@ -27,13 +27,13 @@ export const WEAPONS = {
   venom:    { name: 'Cung độc', rar: 2, fx: 'poison', dmg: 4.5, cd: .36, speed: 19, mana: 2, shot: 'venom', kb: 2, snd: 'bow', col: 0x9dff4a },
   thunder:  { name: 'Trượng sét', rar: 3, fx: 'shock', dmg: 5.5, cd: .4, speed: 21, mana: 3, shot: 'spark', kb: 2, snd: 'zap', col: 0xffe45c },
   star:     { name: 'Cung tinh tú', rar: 4, dmg: 4.6, cd: .46, speed: 15, mana: 3, shot: 'star', n: 3, spread: .34, home: true, kb: 2, snd: 'star', col: 0x9fd0ff },
-  // Vũ khí của trùm: chỉ rơi khi hạ trùm. wave: vung kiếm phóng thêm đạn
-  scepter:  { name: 'Trượng Tư Tế', boss: 1, rar: 4, fx: 'poison', dmg: 7, cd: .56, speed: 11, mana: 3, shot: 'hex', boom: 1.5, home: true, kb: 3, snd: 'hex', col: 0x9dff4a },
-  bonesword: { name: 'Đại kiếm xương', boss: 1, rar: 4, melee: true, dmg: 9, cd: .54, range: 2.7, arc: 2.7, mana: 1, kb: 7, col: 0x9fe8ff, wave: { shot: 'bone', n: 3, spread: .28, speed: 14, dmg: 4, kb: 2 } },
-  dark:     { name: 'Hắc Vương kiếm', boss: 1, rar: 4, fx: 'burn', melee: true, dmg: 11, cd: .5, range: 2.7, arc: 2.6, mana: 2, kb: 8, col: 0xff5030, wave: { shot: 'moon', n: 1, spread: 0, speed: 13, dmg: 7, kb: 4, fx: 'burn', pierce: true } },
-  rootbow:  { name: 'Cung Cổ Thụ', boss: 1, rar: 4, fx: 'poison', dmg: 6.5, cd: .42, speed: 19, mana: 3, shot: 'venom', n: 2, spread: .12, pierce: true, kb: 3, snd: 'bow', col: 0xb8ff6a },
-  icescepter: { name: 'Quyền trượng băng', boss: 1, rar: 4, fx: 'freeze', dmg: 4.2, cd: .5, speed: 16, mana: 4, shot: 'ice', n: 5, spread: .16, kb: 2, snd: 'ice', col: 0x9fe8ff },
-  fang:     { name: 'Nanh Rồng', boss: 1, rar: 4, fx: 'burn', melee: true, dmg: 10, cd: .52, range: 2.7, arc: 2.6, mana: 2, kb: 7, col: 0xff8a30, wave: { shot: 'fire', n: 3, spread: .3, speed: 13, dmg: 5, kb: 3, fx: 'burn', boom: 1.2 } },
+  // Vũ khí của trùm: chỉ rơi khi hạ trùm, không cần dung hợp nên ngốn nhiều mana. wave: vung kiếm phóng thêm đạn
+  scepter:  { name: 'Trượng Tư Tế', boss: 1, rar: 4, fx: 'poison', dmg: 7, cd: .56, speed: 11, mana: 7, shot: 'hex', boom: 1.5, home: true, kb: 3, snd: 'hex', col: 0x9dff4a },
+  bonesword: { name: 'Đại kiếm xương', boss: 1, rar: 4, melee: true, dmg: 9, cd: .54, range: 2.7, arc: 2.7, mana: 4, kb: 7, col: 0x9fe8ff, wave: { shot: 'bone', n: 3, spread: .28, speed: 14, dmg: 4, kb: 2 } },
+  dark:     { name: 'Hắc Vương kiếm', boss: 1, rar: 4, fx: 'burn', melee: true, dmg: 11, cd: .5, range: 2.7, arc: 2.6, mana: 5, kb: 8, col: 0xff5030, wave: { shot: 'moon', n: 1, spread: 0, speed: 13, dmg: 7, kb: 4, fx: 'burn', pierce: true } },
+  rootbow:  { name: 'Cung Cổ Thụ', boss: 1, rar: 4, fx: 'poison', dmg: 6.5, cd: .42, speed: 19, mana: 6, shot: 'venom', n: 2, spread: .12, pierce: true, kb: 3, snd: 'bow', col: 0xb8ff6a },
+  icescepter: { name: 'Quyền trượng băng', boss: 1, rar: 4, fx: 'freeze', dmg: 4.2, cd: .5, speed: 16, mana: 7, shot: 'ice', n: 5, spread: .16, kb: 2, snd: 'ice', col: 0x9fe8ff },
+  fang:     { name: 'Nanh Rồng', boss: 1, rar: 4, fx: 'burn', melee: true, dmg: 10, cd: .52, range: 2.7, arc: 2.6, mana: 5, kb: 7, col: 0xff8a30, wave: { shot: 'fire', n: 3, spread: .3, speed: 13, dmg: 5, kb: 3, fx: 'burn', boom: 1.2 } },
   // Bản 3. how: câu mách cách dùng khi nhặt. Thêm món mới thì luôn thêm ở cuối vì chơi chung gửi số thứ tự
   spear:    { name: 'Giáo dài', how: 'đâm xa, xuyên cả hàng', rar: 1, melee: true, thrust: .5, dmg: 6.5, cd: .46, range: 3.5, arc: .3, mana: 0, kb: 6 },
   shuriken: { name: 'Phi tiêu', how: 'nảy tường 3 lần', rar: 1, dmg: 3.4, cd: .25, speed: 17, mana: 1, shot: 'shuriken', bounce: 3, spin: 22, kb: 1.5, snd: 'throw', col: 0xcfe0ff },
@@ -61,7 +61,7 @@ export const WEAPONS = {
   durian:   { name: 'Sầu riêng', how: 'ném vào chỗ con trỏ, nổ văng gai và bốc mùi', rar: 3, fx: 'poison', lob: true, toss: 'durian', mess: 'durian', zone: 'stink', dmg: 12, cd: .9, mana: 4, boom: 2, kb: 7, snd: 'throw', col: 0xc8d04a, pop: { n: 10, shot: 'spine', speed: 13, life: .45, dmg: 3.5, kb: 2, col: 0xd8e060 } },
   // Đồ thường, dễ gặp ở mọi rương. slap: tiếng lúc trúng mặt. reflect: đánh bật đạn ngược lại
   book:     { name: 'Cuốn kinh', how: 'chọi vào mặt quái rồi sách tự bay về tay', rar: 0, dmg: 6.4, cd: .45, speed: 16, mana: 1, shot: 'book', r: .26, boomer: .5, slap: 'bonk', spin: 15, kb: 8, snd: 'throw', col: 0xffe6a0 },
-  sling:    { name: 'Ná cao su', how: 'sỏi nảy tường một lần, không tốn mana', rar: 0, dmg: 3.4, cd: .32, speed: 19, mana: 0, shot: 'pebble', bounce: 1, kb: 2, snd: 'bow', col: 0xd8dee8 },
+  sling:    { name: 'Ná cao su', how: 'sỏi nảy tường một lần', rar: 0, dmg: 3.4, cd: .32, speed: 19, mana: 1, shot: 'pebble', bounce: 1, kb: 2, snd: 'bow', col: 0xd8dee8 },
   broom:    { name: 'Chổi quét nhà', how: 'quét rộng, đẩy quái văng xa', rar: 0, melee: true, dmg: 4.4, cd: .44, range: 2.5, arc: 3.3, mana: 0, kb: 12, col: 0xf2d47a },
   pan:      { name: 'Chảo gang', how: 'đánh bật đạn ngược về phía quái', rar: 0, melee: true, reflect: true, dmg: 6, cd: .5, range: 1.9, arc: 2.2, mana: 0, kb: 8, snd: 'pan' },
   bread:    { name: 'Ổ bánh mì', how: 'cứng như đá, đâm xuyên cả hàng', rar: 0, melee: true, thrust: .45, dmg: 4.6, cd: .34, range: 2.7, arc: .3, mana: 0, kb: 4, col: 0xf6d49a },
@@ -91,13 +91,13 @@ const DART = { dmg: 6, kb: 3, fx: 'poison' };
    hp: sức của thú, đỡ đòn thay người cưỡi. seat: chỗ ngồi cao bao nhiêu, back: lùi thú ra sau người */
 export const MOUNTS = {
   stag:  { name: 'Hươu rừng', how: 'chạy nhanh, bắn lá độc', scale: 1, seat: .74, back: .2, hp: 7, speed: 1.35, dash: .26, rush: 18, cd: .8, dmg: 8, kb: 8, snd: 'neigh',
-    shot: { name: 'Lá độc', cd: .5, n: 3, spread: .17, speed: 17, shot: 'leaf', dmg: 2.9, r: .2, snd: 'bow', w: { kb: 2, fx: 'poison', col: 0x9dff4a } }, skill: { name: 'Bão lá', cd: 7, dmg: 6 } },
+    shot: { name: 'Lá độc', mana: 1, cd: .5, n: 3, spread: .17, speed: 17, shot: 'leaf', dmg: 2.9, r: .2, snd: 'bow', w: { kb: 2, fx: 'poison', col: 0x9dff4a } }, skill: { name: 'Bão lá', mana: 8, cd: 7, dmg: 6 } },
   wolf:  { name: 'Sói tuyết', how: 'phóng vuốt xuyên cả hàng', scale: 1.35, seat: .6, back: .24, tint: [1.9, 2.1, 2.5], hp: 8, speed: 1.25, dash: .24, rush: 17, cd: .65, dmg: 13, kb: 6, snd: 'roar',
-    shot: { name: 'Vuốt gió', cd: .48, n: 1, spread: .4, speed: 15, shot: 'moon', dmg: 8.6, r: .7, life: .75, snd: 'swing', w: { kb: 4, pierce: true, fx: 'cold', col: 0xbfe6ff } }, skill: { name: 'Tru', cd: 9, dmg: 7 } },
+    shot: { name: 'Vuốt gió', mana: 1, cd: .48, n: 1, spread: .4, speed: 15, shot: 'moon', dmg: 8.6, r: .7, life: .75, snd: 'swing', w: { kb: 4, pierce: true, fx: 'cold', col: 0xbfe6ff } }, skill: { name: 'Tru', mana: 8, cd: 9, dmg: 7 } },
   bull:  { name: 'Bò tót', how: 'trâu nhất, hất đá tảng nổ', scale: 1, seat: .76, back: .26, tint: [1, .58, .36], hp: 14, speed: 1.1, dash: .44, rush: 16, cd: 1.3, dmg: 18, kb: 14, fx: 'stun', smash: true, snd: 'stomp',
-    shot: { name: 'Đá tảng', cd: .8, n: 1, spread: .3, speed: 13, shot: 'boulder', dmg: 14.5, r: .34, snd: 'throw', w: { kb: 9, boom: 1.5, spin: 9, col: 0xd8a060 } }, skill: { name: 'Động đất', cd: 9, dmg: 17 } },
+    shot: { name: 'Đá tảng', mana: 2, cd: .8, n: 1, spread: .3, speed: 13, shot: 'boulder', dmg: 14.5, r: .34, snd: 'throw', w: { kb: 9, boom: 1.5, spin: 9, col: 0xd8a060 } }, skill: { name: 'Động đất', mana: 8, cd: 9, dmg: 17 } },
   slime: { name: 'Slime béo', how: 'nhổ nhớt nảy tường', scale: 1.45, seat: .5, back: 0, tint: [.7, 1.1, 2.6], hp: 11, speed: 1.08, dash: .3, rush: 14, cd: .9, dmg: 9, kb: 10, fx: 'cold', snd: 'hop',
-    shot: { name: 'Nhổ nhớt', cd: .3, n: 1, spread: .22, speed: 15, shot: 'goo', dmg: 5.7, r: .22, life: 1.7, snd: 'hop', w: { kb: 2, bounce: 3, fx: 'cold', col: 0x59c8ff } }, skill: { name: 'Nổ nhớt', cd: 8, dmg: 6 } },
+    shot: { name: 'Nhổ nhớt', mana: 1, cd: .3, n: 1, spread: .22, speed: 15, shot: 'goo', dmg: 5.7, r: .22, life: 1.7, snd: 'hop', w: { kb: 2, bounce: 3, fx: 'cold', col: 0x59c8ff } }, skill: { name: 'Nổ nhớt', mana: 8, cd: 8, dmg: 6 } },
 };
 const MK = Object.keys(MOUNTS);
 // Bình máu chỉ có trong rương: bình nhỏ +3, bình lớn hồi đầy. Đang cưỡi mà thú bị thương thì thú được hồi, không thì hồi cho người
@@ -352,11 +352,14 @@ function clearRoom(r) {
   if (r.type === 'boss') { setTimeout(() => { if (state === 'play' && auth()) end(true); }, 2600); return; }
   const s = L.solid(r.cx, r.cz) ? L.spot(r, [], 0) : { x: r.cx, z: r.cz }; addChest(L.rooms.indexOf(r), s.x, s.z);
 }
-function addChest(ri, x, z) { glow(x, .6, z, 0xf3c65a, 1, 3, .5); const b = L.rooms[ri]?.type === 'boss' && ENEMIES[BOSS[L.floor - 1]].drop; if (!b) luck.push(ri); return thing('chest', x, z, { ri, rich: !!b, drop: b, text: b ? 'Mở rương của trùm' : 'Mở rương', weapon: Math.random() < .55 }); }
+function addChest(ri, x, z) { glow(x, .6, z, 0xf3c65a, 1, 3, .5); const b = L.rooms[ri]?.type === 'boss' && ENEMIES[BOSS[L.floor - 1]].drop; if (!b) luck.push(ri); return thing('chest', x, z, { ri, rich: !!b, drop: b, text: b ? 'Mở rương của trùm' : 'Mở rương', weapon: Math.random() < .4 }); }
 // Mỗi người nhận phần đồ riêng của mình, không phải tranh nhau
-function openChest(t) { if (t.used) return; t.used = true; t.open = 0; sfx('chest'); fx.ray(t.x, t.z - .1, 0xffd870, t.rich ? 2.2 : 1.5, 1.3); fx.light(t.x, t.z + .4, 0xffd060, t.rich ? 40 : 24, .9); for (let i = 0; i < 7; i++) fx.star(t.x + rnd(-.8, .8), rnd(.5, 1.8), t.z + rnd(-.4, .4), 0xffe9a0, rnd(.3, .7), rnd(.2, .7)); glow(t.x, .7, t.z, 0xffd870, 1, 3.4, .5); if (t.rich || t.weapon) thing('weapon', t.x, t.z + 1.1, { id: t.drop && !P.guns.includes(t.drop) ? t.drop : randomWeapon(t.rich) }); drop('coin', t.x, t.z, t.rich ? 12 : 5); drop('mana', t.x, t.z, 6); 
-  const p = Math.random(); if (t.rich ? p < .45 : !t.weapon && p < .7) thing('potion', t.x + (t.rich ? 1.2 : 0), t.z + (t.rich ? .7 : 1.1), { full: Math.random() < (t.rich ? .4 : .2) });   // rương thường: hoặc vũ khí, hoặc bình máu, hoặc chỉ có vàng và mana
-  else if (!t.rich && !t.weapon) { drop('coin', t.x, t.z, 6); drop('mana', t.x, t.z, 6); } }
+function openChest(t) { if (t.used) return; t.used = true; t.open = 0; sfx('chest'); fx.ray(t.x, t.z - .1, 0xffd870, t.rich ? 2.2 : 1.5, 1.3); fx.light(t.x, t.z + .4, 0xffd060, t.rich ? 40 : 24, .9); for (let i = 0; i < 7; i++) fx.star(t.x + rnd(-.8, .8), rnd(.5, 1.8), t.z + rnd(-.4, .4), 0xffe9a0, rnd(.3, .7), rnd(.2, .7)); glow(t.x, .7, t.z, 0xffd870, 1, 3.4, .5); // Rương trùm luôn có vũ khí. Rương báu 70% vũ khí, còn lại chỉ có một đống tiền. Rương thường 40% vũ khí, 25% bình máu, 35% chỉ có tiền
+  const p = Math.random(), gun = t.drop || (t.rich ? p < .7 : t.weapon), cash = !gun && (t.rich || p >= .42);
+  if (gun) thing('weapon', t.x, t.z + 1.1, { id: t.drop && !P.guns.includes(t.drop) ? t.drop : randomWeapon(t.rich) });
+  if (cash) { drop('coin', t.x, t.z, t.rich ? 34 : 14); num(t.x, t.z, 'Đầy vàng!', '#ffd860', true); return; }
+  drop('coin', t.x, t.z, t.rich ? 12 : 5); drop('mana', t.x, t.z, 6); if (!t.rich ? !gun : Math.random() < .5) thing('potion', t.x + (t.rich ? 1.2 : 0), t.z + (t.rich ? .7 : 1.1), { full: Math.random() < (t.rich ? .4 : .2) });
+}
 const pickBy = (list, w8) => { let s = rnd(0, list.reduce((a, w) => a + w8(w), 0)); return list.find(w => (s -= w8(w)) <= 0) ?? list[0]; };
 // Rương chủ yếu ra nguyên liệu, hay ra món ghép được với thứ đang cầm. Đồ mạnh nhặt sẵn chỉ là may mắn
 function randomWeapon(rich) {
@@ -523,10 +526,11 @@ function die(e, a = 0, kb = 4) {
     if (e === boss) { boss = null; $('boss').hidden = true; boom(e.x, e.z, 4, e.d.col); quake(e.x, e.z, 4.5, e.d.col); marks = []; dropWalls(); for (const b of bombs) scene.remove(b.o); bombs = []; shake = .7; stop = .14; if (auth()) for (const o of [...enemies]) land(o, 999, 0, 1); spawns = []; for (const s of [...shots]) if (s.foe) kill(s); }
   }
 }
+const ARMOR_WAIT = 3;   // giây không trúng đòn để hồi 1 giáp, trúng đòn thì đếm lại từ đầu
 function hitPlayer(n, a, chill) {
   if (P.safe > 0 || P.dash > 0 || state !== 'play' || P.hp <= 0) return; P.safe = .7; if (chill) { if (P.chill <= 0) num(P.x, P.z, 'Lạnh cóng', '#9fe4ff'); P.chill = 1.6; spark(P.x, .8, P.z, 0xc8f4ff, 8, 3, .12); } P.calm = 0; P.flash = 1; shake = .35; stop = .05; push(a, .22);
   if (P.mount) { P.mount.hp -= n; P.steed.u.flash = 1; sfx('hit'); num(P.x, P.z, '-' + n, '#ffb45a', true); spark(P.x, .7, P.z, 0xd8a060, 8, 4); $('hurt').style.opacity = .3; if (P.mount.hp <= 0) loseMount(a); return; }   // thú đỡ đòn thay
-  const block = Math.min(Math.floor(P.ar), n);   // giáp đang hồi dở không chặn được, để máu luôn là số tròn
+  const block = Math.min(Math.floor(P.ar), n);
   sfx(block === n ? 'block' : 'hurt'); $('hurt').style.opacity = block === n ? .4 : 1; fx.star(P.x, .9, P.z, block === n ? 0xcfe0ff : 0xff5040, 1.8, .14); fx.light(P.x, P.z, block === n ? 0x9fc0ff : 0xff3020, 18, .22); P.ar -= block; P.hp -= n - block; num(P.x, P.z, '-' + n, block === n ? '#c9d2e0' : '#ff5548', true); P.vx += Math.sin(a) * 5; P.vz += Math.cos(a) * 5;
   if (P.hp <= 0 && coop) { P.hp = 0; P.rev = 0; P.rage = 0; mouse.down = false; sfx('down'); say('Bạn đã gục'); }
   else if (P.hp <= 0) { P.hp = 0; sfx('down'); corpses.push({ model: P.model, t: 0, a, x: P.x, z: P.z, y: 0, k: 4, keep: true }); state = 'dying'; setTimeout(() => state === 'dying' && end(false), 1300); }
@@ -850,7 +854,7 @@ function step(dt) {
     if (P.dash > 0) { const v = P.mount ? MOUNTS[P.mount.k].rush : 15; P.vx = P.dx * v; P.vz = P.dz * v; if (P.mount) ram(); if (Math.random() < .6) spark(P.x, .2, P.z, 0xb9b2ae, 1, 1, .12, 1.5); }
     else { const c = idx(Math.round(P.x), Math.round(P.z)), slip = L.ice.has(c) && !P.steel, f = Math.min(1, dt * (slip ? 2.4 : 14)), s = P.speed * (P.mount ? MOUNTS[P.mount.k].speed : 1) * (P.rage > 0 ? 1.12 : 1) * (P.chill > 0 ? .62 : 1) * (P.charge > 0 ? .72 : 1) * (slip ? 1.12 : 1); if (L.lava.has(c) && !P.steel) { P.hot += dt; if (Math.random() < .3) fx.flame(P.x, .1, P.z, .5); if (P.hot > .22) { P.hot = -.75; hitPlayer(1, Math.atan2(P.vx, P.vz)); } } else P.hot = Math.min(P.hot + dt, 0); if (P.chill > 0 && Math.random() < .2) spark(P.x + rnd(-.3, .3), .7, P.z + rnd(-.3, .3), 0xc8f4ff, 1, .4, .07, 1.5); P.vx += (ix * s - P.vx) * f; P.vz += (iz * s - P.vz) * f; }
     P.x += P.vx * dt; P.z += P.vz * dt; L.push(P); trigger(dt);
-    P.calm += dt; if (P.calm > 3 && P.ar < P.maxAr) { P.ar = Math.min(P.maxAr, P.ar + dt * 1.6); }
+    P.calm += dt; if (P.ar >= P.maxAr) P.calm = 0; else if (P.calm >= ARMOR_WAIT) { P.calm = 0; P.ar = Math.min(P.maxAr, P.ar + 1); num(P.x, P.z, '+1 giáp', '#c9d2e0'); spark(P.x, .8, P.z, 0x9fc0ff, 5, 2, .1, 2, .5); }
     const r = L.roomAt(P.x, P.z); if (r) { if (r !== room || !r.seen) { room = r; r.seen = true; hudSlow(); } }
   }
   if (auth() && state === 'play' && !arena) for (const p of standing()) { const r = L.roomAt(p.x, p.z, 1); if (r && !r.done) { enterRoom(r, p); break; } }
@@ -957,7 +961,7 @@ function mixList() {
 }
 function hudSlow() {
   if (coop || !$('wait').hidden) waitUI();
-  for (const [id, g] of [['tHit', P.guns[P.cur]], ['tSwap', P.guns[P.cur ^ 1]]]) { const b = $(id), im = b.firstChild; if (im.dataset.g !== g) { im.dataset.g = g; im.src = icons[g]; im.alt = WEAPONS[g].name; b.style.borderColor = RAR[WEAPONS[g].rar][1]; } } $('tHit').children[1].textContent = WEAPONS[P.guns[P.cur]].mana || ''; { const k = P.mount?.k, M = MOUNTS[k], id = k ?? String(P.cls), r = $('tRage'); if (r.dataset.k !== id) { r.dataset.k = id; r.querySelector('path').setAttribute('d', k ? MOUNT_ICON[k][1] : SKILL_ICON[P.cls]); r.setAttribute('aria-label', 'Chiêu ' + (k ? M.skill.name : CLASS[P.cls].skill)); $('pad').classList.toggle('ride', !!k); $('tSwap').setAttribute('aria-label', k ? 'Xuống thú cưỡi' : 'Đổi vũ khí'); $('tHit').setAttribute('aria-label', k ? M.shot.name : 'Đánh'); if (k) { $('tHit').querySelector('path').setAttribute('d', MOUNT_ICON[k][0]); $('tHit').style.setProperty('--m', '#' + M.shot.w.col.toString(16).padStart(6, '0')); } } } $('floor').textContent = `Tầng ${L.floor} / ${LAST}`;
+  for (const [id, g] of [['tHit', P.guns[P.cur]], ['tSwap', P.guns[P.cur ^ 1]]]) { const b = $(id), im = b.firstChild; if (im.dataset.g !== g) { im.dataset.g = g; im.src = icons[g]; im.alt = WEAPONS[g].name; b.style.borderColor = RAR[WEAPONS[g].rar][1]; } } $('tHit').children[1].textContent = (P.mount ? MOUNTS[P.mount.k].shot : WEAPONS[P.guns[P.cur]]).mana || ''; { const k = P.mount?.k, M = MOUNTS[k], id = k ?? String(P.cls), r = $('tRage'); if (r.dataset.k !== id) { r.dataset.k = id; r.querySelector('path').setAttribute('d', k ? MOUNT_ICON[k][1] : SKILL_ICON[P.cls]); r.setAttribute('aria-label', 'Chiêu ' + (k ? M.skill.name : CLASS[P.cls].skill)); $('pad').classList.toggle('ride', !!k); $('tSwap').setAttribute('aria-label', k ? 'Xuống thú cưỡi' : 'Đổi vũ khí'); $('tHit').setAttribute('aria-label', k ? M.shot.name : 'Đánh'); if (k) { $('tHit').querySelector('path').setAttribute('d', MOUNT_ICON[k][0]); $('tHit').style.setProperty('--m', '#' + M.shot.w.col.toString(16).padStart(6, '0')); } } } $('floor').textContent = `Tầng ${L.floor} / ${LAST}`;
   const g = $('map').getContext('2d'); g.clearRect(0, 0, 150, 126); const X = r => 25 + r.gx * 50, Z = r => 21 + r.gz * 42;
   for (const r of L.rooms) if (r.seen) for (const o of r.links) { g.strokeStyle = '#7a6a52'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(r), Z(r)); g.lineTo(X(o), Z(o)); g.stroke(); }
   for (const r of L.rooms) if (r.seen || r.links.some(o => o.seen)) { g.fillStyle = r === room ? '#f3d489' : r.seen ? '#a08c6a' : '#4a4150'; g.fillRect(X(r) - 15, Z(r) - 12, 30, 24); const c = r.type === 'boss' ? r.done && L.floor < LAST ? '#a050ff' : '#c2362c' : r.type === 'treasure' && '#f3b52e'; if (c) { g.fillStyle = c; g.beginPath(); g.arc(X(r), Z(r), 6, 0, TAU); g.fill(); } }
@@ -1071,7 +1075,8 @@ function ram() {
 }
 // Đánh thường (big = 0) và chiêu lớn (big = 1) của thú. Máy đồng đội gọi lại đúng hàm này để vẽ, chỉ máy người cưỡi tính sát thương
 function mountHit(big) {
-  const M = MOUNTS[P.mount.k]; if (big ? P.mwait > 0 : P.mcd > 0) return; if (big) P.mwait = P.mwaitMax = M.skill.cd * P.skillCd / CLASS[P.cls].cd; else P.mcd = M.shot.cd;
+  const M = MOUNTS[P.mount.k]; if (big ? P.mwait > 0 : P.mcd > 0) return; const cost = (big ? M.skill : M.shot).mana; if (P.mp < cost) { P.mcd = Math.max(P.mcd, .35); sfx('empty'); num(P.x, P.z, 'Hết mana', '#8fb8ff'); return; } P.mp -= cost;
+  if (big) P.mwait = P.mwaitMax = M.skill.cd * P.skillCd / CLASS[P.cls].cd; else P.mcd = M.shot.cd;
   emit('k', MK.indexOf(P.mount.k), big, r2(P.x), r2(P.z), r2(P.aim), P.extra); mountFx(P, P.mount.k, big);
 }
 function mountFx(u, k, big) {
