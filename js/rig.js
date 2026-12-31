@@ -89,6 +89,7 @@ export function poseRig(u, dt) {
     else if (gun && !u.hero && !u.mate && !bow) { if (hitting >= 0) { up = C('Spellcast_Shoot'); uk = hitting * .5; speed = 34; } else if (wind > 0) { up = C('Spellcasting'); uk = loop(up); } }
     else if (gun && dual) pair = true;   // hai tay hai súng: mỗi tay giật riêng, xem bên dưới
     else if (gun) { up = C(bow ? '2H_Ranged_Aiming' : '1H_Ranged_Aiming'); uk = loop(up); speed = 30; if (hitting >= 0 || u.kick > .05) { up = C(bow ? '2H_Ranged_Shoot' : '1H_Ranged_Shoot'); uk = (hitting >= 0 && !u.hero && !u.mate ? hitting : 1 - u.kick) * .35; } }
+    if (u.pour && sp < .5) { up = C('1H_Ranged_Aiming'); uk = loop(up); speed = 20; }   // cầm bình tưới
     if (m.roar > 0) { m.roar -= dt; if (hitting < 0 && !u.dash) { up = C('Spellcast_Raise'); uk = 1 - m.roar / .5; speed = 30; } }   // gầm lên lúc nổi giận
   } else if (['wolf', 'bull', 'stag'].includes(R)) {
     low = C(sp > 3 ? 'Gallop' : sp > .4 ? 'Walk' : 'Idle_2'); lk = sp > .4 ? cyc : loop(low); if (hitting >= 0) { low = C('Gallop_Jump'); lk = .15 + hitting * .75; speed = 30; } else if (wind > 0) { low = C('Attack') ?? C('Attack_Headbutt'); lk = low.hit[0] * wind * .9; }
