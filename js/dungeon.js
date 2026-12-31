@@ -9,12 +9,12 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const CASTLE = { ground: 'floor', side: 'brick', top: 'top', pillar: 'pillar', wallUp: 'bonewall', spike: 'bonespike', lamp: 0xff8a30, sun: 0xffe2b0, sky: 0xcfd8ff, earth: 0x6b5442, light: 2.8, back: 0x0d0b10 };
 export const THEMES = [
   { ...CASTLE, ban: ['ban_blue'], near: ['candles', 'keg'], name: 'Phòng chờ', floor: 0xc0ab8c, wall: 0x8c8296, rug: ['#28497c', '#14243f'] },
-  { ...CASTLE, ban: ['ban_red', 'ban_red2'], near: ['candles', 'keg', 'rubble', 'stackbox'], trap: ['saw'], name: 'Hầm lâu đài', floor: 0xb9b2ae, wall: 0x9a94a6, rug: ['#8f2b2b', '#4e1518'] },
-  { ...CASTLE, ban: ['ban_green'], near: ['grave1', 'grave2', 'coffin', 'skullcandle', 'grave1'], trap: ['totem'], name: 'Mộ cổ rêu phong', floor: 0x9db08e, wall: 0x7d9080, rug: ['#2f6b4c', '#173527'] },
-  { wild: 'forest', trap: ['snare'], name: 'Rừng nguyền', ground: 'grass', side: 'hedge', top: 'moss', floor: 0xc9d2b4, wall: 0xb4c8a0, pillar: 'trunk', wallTop: ['pine1', 'pine2', 'oak1', 'dead3'], decor: ['fern', 'rock1'], torch: 'shroomlamp', wallUp: 'rootwall', spike: 'rootspike', lamp: 0x6dffb0, sun: 0xfff0b8, sky: 0xd4f0d0, earth: 0x4e6a3a, light: 2.7, back: 0x0a120c, ring: ['rgba(72,60,40,.6)', '#b8d86a'] },
-  { wild: 'ice', trap: ['icicle'], name: 'Hang băng', ground: 'ice', side: 'icewall', top: 'snow', floor: 0xa4b8cc, wall: 0xa8bcd4, pillar: 'icepillar', wallTop: ['spire', 'snow1', 'snow2'], decor: ['rockice', 'snowrock'], torch: 'icelamp', wallUp: 'icewall', spike: 'icespike', lamp: 0x58c8ff, sun: 0xdcebff, sky: 0xb8d4ff, earth: 0x4a6486, light: 2.3, back: 0x080d18, ring: ['rgba(40,80,125,.55)', '#c8f2ff'] },
-  { wild: 'fire', trap: ['vent'], name: 'Lòng núi lửa', ground: 'ash', side: 'rock', top: 'char', floor: 0xc0b0aa, wall: 0xa8949a, pillar: 'basalt', wallTop: ['crag', 'dead1', 'dead2'], decor: ['cinder', 'rockfire'], spike: 'bonespike', lamp: 0xff6a20, sun: 0xffc896, sky: 0xffc8b0, earth: 0x9a4a2c, light: 3.1, back: 0x140706, ring: ['rgba(40,16,16,.6)', '#ff8a30'] },
-  { ...CASTLE, ban: ['ban_dark'], near: ['skullcandle', 'post', 'rubble', 'candles'], trap: ['jet', 'saw'], name: 'Điện Hắc Vương', floor: 0xb08f8a, wall: 0x7c6470, rug: ['#5a2470', '#2c1038'] },
+  { ...CASTLE, ban: ['ban_red', 'ban_red2'], near: ['candles', 'keg', 'rubble', 'stackbox'], trap: ['saw'], tile: ['boost'], name: 'Hầm lâu đài', floor: 0xb9b2ae, wall: 0x9a94a6, rug: ['#8f2b2b', '#4e1518'] },
+  { ...CASTLE, ban: ['ban_green'], near: ['grave1', 'grave2', 'coffin', 'skullcandle', 'grave1'], trap: ['totem'], tile: ['bog', 'web'], tomb: true, name: 'Mộ cổ rêu phong', floor: 0x9db08e, wall: 0x7d9080, rug: ['#2f6b4c', '#173527'] },
+  { wild: 'forest', trap: ['snare'], tile: ['bog', 'web'], name: 'Rừng nguyền', ground: 'grass', side: 'hedge', top: 'moss', floor: 0xc9d2b4, wall: 0xb4c8a0, pillar: 'trunk', wallTop: ['pine1', 'pine2', 'oak1', 'dead3'], decor: ['fern', 'rock1'], torch: 'shroomlamp', wallUp: 'rootwall', spike: 'rootspike', lamp: 0x6dffb0, sun: 0xfff0b8, sky: 0xd4f0d0, earth: 0x4e6a3a, light: 2.7, back: 0x0a120c, ring: ['rgba(72,60,40,.6)', '#b8d86a'] },
+  { wild: 'ice', trap: ['icicle'], tile: ['boost'], name: 'Hang băng', ground: 'ice', side: 'icewall', top: 'snow', floor: 0xa4b8cc, wall: 0xa8bcd4, pillar: 'icepillar', wallTop: ['spire', 'snow1', 'snow2'], decor: ['rockice', 'snowrock'], torch: 'icelamp', wallUp: 'icewall', spike: 'icespike', lamp: 0x58c8ff, sun: 0xdcebff, sky: 0xb8d4ff, earth: 0x4a6486, light: 2.3, back: 0x080d18, ring: ['rgba(40,80,125,.55)', '#c8f2ff'] },
+  { wild: 'fire', trap: ['vent'], tile: ['boost'], name: 'Lòng núi lửa', ground: 'ash', side: 'rock', top: 'char', floor: 0xc0b0aa, wall: 0xa8949a, pillar: 'basalt', wallTop: ['crag', 'dead1', 'dead2'], decor: ['cinder', 'rockfire'], spike: 'bonespike', lamp: 0xff6a20, sun: 0xffc896, sky: 0xffc8b0, earth: 0x9a4a2c, light: 3.1, back: 0x140706, ring: ['rgba(40,16,16,.6)', '#ff8a30'] },
+  { ...CASTLE, ban: ['ban_dark'], near: ['skullcandle', 'post', 'rubble', 'candles'], trap: ['jet', 'saw'], tile: ['boost', 'web'], tomb: true, name: 'Điện Hắc Vương', floor: 0xb08f8a, wall: 0x7c6470, rug: ['#5a2470', '#2c1038'] },
 ];
 export const LAST = THEMES.length - 1;
 export const idx = (x, z) => z * MW + x;
@@ -49,10 +49,11 @@ function layout(floor, R) {
   }
 }
 
+const padGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 export function buildLevel(floor, scene, seed) {
   const R = seeded(seed), choose = a => a[Math.floor(R() * a.length)];
   const theme = THEMES[floor], wild = theme.wild, rooms = layout(floor, R), root = new THREE.Group(); scene.add(root);
-  const cell = new Uint8Array(MW * MH), props = new Map(), gates = new Map(), torches = [], spikes = [], traps = [], ice = new Set(), lava = new Set(), fixed = new Set();
+  const cell = new Uint8Array(MW * MH), props = new Map(), gates = new Map(), torches = [], spikes = [], traps = [], ice = new Set(), lava = new Set(), tiles = new Map(), fixed = new Set();
   const at = (x, z) => x >= 0 && z >= 0 && x < MW && z < MH ? cell[idx(x, z)] : 0;
   const add = (o, x, z) => { o.position.set(x, 0, z); root.add(o); return o; };
 
@@ -104,7 +105,7 @@ export function buildLevel(floor, scene, seed) {
     const tops = theme.wallTop.map(() => []); for (const [x, z, d] of wall) { const south = at(x, z - 1) || at(x, z - 2) || at(x, z - 3); if (d > 3 || south || Math.random() > (d === 1 ? .16 : .3)) continue; tops[Math.floor(Math.random() * tops.length)].push([x + rnd(-.25, .25), 1.42, z + rnd(-.25, .25), rnd(.7, 1.1) * (d === 1 ? .7 : 1)]); }
     theme.wallTop.forEach((n, i) => crowd(n, tops[i]));
   }
-  const small = [];
+  const small = [], pads = [];
   for (const r of rooms) {
     const zN = r.cz - r.hh - .5;                    // mặt tường phía bắc
     for (let x = r.cx - r.hw + 1; x < r.cx + r.hw; x++) if (!at(x, r.cz - r.hh - 1)) {
@@ -117,11 +118,11 @@ export function buildLevel(floor, scene, seed) {
       const w = r.type === 'boss' ? 8 : 5, m = new THREE.Mesh(new THREE.PlaneGeometry(w, wild ? w : w * .75), new THREE.MeshStandardMaterial({ map: wild ? circleTex(...theme.ring) : rugTex(...theme.rug), roughness: 1, transparent: !!wild, depthWrite: !wild })); own.push(m.geometry, m.material.map, m.material);
       m.rotation.x = -Math.PI / 2; m.position.set(r.cx, .015, r.cz); m.receiveShadow = true; root.add(m);
     }
-    const block = (kind, x, z) => { if (at(x, z) && !props.has(idx(x, z))) props.set(idx(x, z), { kind, x, z, hp: kind === 'pillar' ? 1e9 : ['crate', 'barrel'].includes(kind) ? 8 : 3, o: add(prop[kind === 'pillar' ? theme.pillar : kind](), x, z) }); };
+    const block = (kind, x, z) => { if (at(x, z) && !props.has(idx(x, z))) props.set(idx(x, z), { kind, x, z, hp: kind === 'pillar' ? 1e9 : ['crate', 'barrel', 'tomb'].includes(kind) ? 8 : 3, o: add(prop[kind === 'pillar' ? theme.pillar : kind](), x, z) }); };
     if (r.type === 'fight' || r.type === 'boss') {
       const n = r.type === 'boss' ? 1 : 3;          // xếp đối xứng bốn góc, chừa lối vào cửa
       for (let i = 0; i < n; i++) {
-        const dx = 3 + Math.floor(R() * (r.hw - 3)), dz = 2 + Math.floor(R() * (r.hh - 2)), kind = r.type === 'boss' || i === 0 ? 'pillar' : choose(['crate', 'barrel', 'crate', 'barrel', 'tnt', 'tnt', 'gas', 'icekeg']);
+        const dx = 3 + Math.floor(R() * (r.hw - 3)), dz = 2 + Math.floor(R() * (r.hh - 2)), kind = r.type === 'boss' || i === 0 ? 'pillar' : choose(['crate', 'barrel', 'crate', 'barrel', 'tnt', 'tnt', 'gas', 'icekeg', 'keg4', 'keg8', ...theme.tomb ? ['tomb', 'tomb', 'tomb'] : []]);
         for (const a of [-1, 1]) for (const b of [-1, 1]) { block(kind, r.cx + a * dx, r.cz + b * dz); if (kind === 'crate' && dx + 1 < r.hw) block('crate', r.cx + a * (dx + 1), r.cz + b * dz); }
       }
       if (r.type === 'fight' && R() < .75) {        // bẫy chông, đối xứng qua giữa phòng
@@ -142,7 +143,18 @@ export function buildLevel(floor, scene, seed) {
         else if (kind === 'jet') { const dz = 1 + Math.floor(R() * Math.max(1, r.hh - 2)); for (const s of [-1, 1]) for (let i = -3; i <= 3; i += 2) if (free(r.cx + i, r.cz + s * dz)) set(r.cx + i, r.cz + s * dz, { t: (i + 3) * .28 + (s > 0 ? 1.7 : 0) }); }
         else { const n = { totem: 2, snare: 6, icicle: 6, vent: 4 }[kind]; for (let i = 0, k = 0; i < 60 && k < n; i++) { const x = r.cx + Math.round((R() * 2 - 1) * (r.hw - 1)), z = r.cz + Math.round((R() * 2 - 1) * (r.hh - 1)); if (free(x, z) && Math.hypot(x - r.cx, z - r.cz) > 1.5 && Math.abs(x - r.cx) > 1 && Math.abs(z - r.cz) > 1) { set(x, z, { t: R() * 4, a: R() * 6 }); if (kind === 'totem') fixed.add(idx(x, z)); k++; } } }
       }
-      if (wild) for (let i = 0; i < 14; i++) { const e = i % 2 ? [rnd(-r.hw, r.hw), Math.sign(rnd(-1, 1)) * (r.hh - rnd(-.2, .7))] : [Math.sign(rnd(-1, 1)) * (r.hw - rnd(-.2, .7)), rnd(-r.hh, r.hh)], x = r.cx + e[0], z = r.cz + e[1], c = idx(Math.round(x), Math.round(z)); if (!props.has(c) && !lava.has(c) && !ice.has(c) && !fixed.has(c)) small.push([x, 0, z, rnd(.6, 1)]); }
+      // Ô sàn đặc biệt: dải tăng tốc, mạng nhện, đầm lầy. Đối xứng qua giữa phòng
+      if (r.type === 'fight') for (const kind of theme.tile) {
+        if (R() > .65) continue; const free = (x, z) => { const c = idx(x, z); return at(x, z) && !props.has(c) && !lava.has(c) && !ice.has(c) && !fixed.has(c) && !tiles.has(c) && !spikes.some(s => s.x === x && s.z === z) && !traps.some(t => t.kind === 'saw' ? Math.abs(t.z - z) < 1 && Math.abs(t.x - x) <= t.len / 2 + 1 : Math.hypot(t.x - x, t.z - z) < 1.5) && Math.abs(x - r.cx) < r.hw && Math.abs(z - r.cz) < r.hh; };
+        const [w, h] = kind === 'boost' ? R() < .5 ? [3, 1] : [1, 3] : kind === 'web' ? [2, 2] : [3 + Math.floor(R() * 2), 2 + Math.floor(R() * 2)];
+        for (let i = 0; i < 24; i++) {
+          const dx = 2 + Math.floor(R() * Math.max(1, r.hw - 1 - w)), dz = Math.floor(R() * Math.max(1, r.hh - h)), spots = []; for (const a of [-1, 1]) { const l = []; for (let p = 0; p < w; p++) for (let q = 0; q < h; q++) l.push([r.cx + a * (dx + p), r.cz + a * (dz + q)]); spots.push(l); }
+          if (!spots.flat().every(p => free(...p))) continue;
+          for (const l of spots) { for (const [x, z] of l) tiles.set(idx(x, z), kind); const x = (l[0][0] + l.at(-1)[0]) / 2, z = (l[0][1] + l.at(-1)[1]) / 2; if (kind === 'boost') for (const [x, z] of l) pads.push([kind, x, z, w > h ? Math.PI / 2 : 0, 1]); else if (kind === 'web') pads.push([kind, x, z, R() * 6, 2.5]); }
+          break;
+        }
+      }
+      if (wild) for (let i = 0; i < 14; i++) { const e = i % 2 ? [rnd(-r.hw, r.hw), Math.sign(rnd(-1, 1)) * (r.hh - rnd(-.2, .7))] : [Math.sign(rnd(-1, 1)) * (r.hw - rnd(-.2, .7)), rnd(-r.hh, r.hh)], x = r.cx + e[0], z = r.cz + e[1], c = idx(Math.round(x), Math.round(z)); if (!props.has(c) && !lava.has(c) && !ice.has(c) && !tiles.has(c) && !fixed.has(c)) small.push([x, 0, z, rnd(.6, 1)]); }
       else for (let i = 0; i < 3; i++) add(prop.bones(), r.cx + rnd(-r.hw + 1, r.hw - 1), r.cz + rnd(-r.hh + 1, r.hh - 1));
     } else for (const a of [-1, 1]) { block('barrel', r.cx + a * r.hw, r.cz + r.hh); block(choose(['crate', 'barrel']), r.cx + a * r.hw, r.cz - r.hh); }
   }
@@ -157,9 +169,15 @@ export function buildLevel(floor, scene, seed) {
   pool(ice, null, .02, new THREE.MeshStandardMaterial({ color: 0x4fb4ec, vertexColors: true, transparent: true, opacity: .85, roughness: .06, metalness: .15, depthWrite: false }));
   const hot = pool(lava, surface('lava'), .02, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, toneMapped: false, depthWrite: false }));
 
+  pool(new Set([...tiles].filter(([, k]) => k === 'bog').map(([c]) => c)), surface('mud'), .018, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: .35, depthWrite: false }));
+  const padMat = {}; for (const [kind, x, z, a, s] of pads) {
+    const m = padMat[kind] ??= new THREE.MeshBasicMaterial({ map: surface(kind), transparent: true, opacity: kind === 'boost' ? .9 : .8, depthWrite: false, toneMapped: kind !== 'boost' }); if (!own.includes(m)) own.push(m);
+    if (kind === 'boost') { padMat.base ??= new THREE.MeshBasicMaterial({ color: 0x0f4a5c, transparent: true, opacity: .62, depthWrite: false }); if (!own.includes(padMat.base)) own.push(padMat.base); const b = new THREE.Mesh(padGeo, padMat.base); b.position.set(x, .016, z); root.add(b); }
+    const o = new THREE.Mesh(padGeo, m); o.position.set(x, .024, z); o.rotation.y = a; o.scale.set(s, 1, s); root.add(o);
+  }
   const all = [...props.values()]; all.forEach((p, i) => p.i = i);
   const L = {
-    all, spikes, traps, theme, ice, lava, hot, walls: new Set(), seed, floor, rooms, root, torches, gates, props, cell,
+    all, spikes, traps, theme, ice, lava, hot, tiles, boost: pads.some(p => p[0] === 'boost') ? surface('boost') : null, walls: new Set(), seed, floor, rooms, root, torches, gates, props, cell,
     solid(x, z) {
       if (!at(x, z)) return true;
       const i = idx(x, z), g = gates.get(i);
