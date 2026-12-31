@@ -9,10 +9,12 @@ function clean(d) {
   return {
     gold: int(d?.gold), forge: words(d?.forge), sack, fert: nums(d?.fert, [0, 0, 0]), stock: nums(d?.stock, [3, 1, 1], 9), can: d?.can === undefined ? 6 : int(d.can, 6), free: int(d?.free, 99), seen: words(d?.seen), got: words([...(Array.isArray(d?.got) ? d.got : []), ...words(d?.forge)]), pets: words(d?.pets), pet: typeof d?.pet === 'string' ? d.pet : '',
     plots: [0, 1, 2, 3, 4, 5].map(i => i < open && land[i] ? { k: int(land[i].k, 11), n: int(land[i].n, 9), w: int(land[i].w, 1), g: int(land[i].g, 1) } : null),
-    // seen: quái đã gặp, el1 tới el10 là tinh anh. got: vũ khí đã từng cầm, vũ khí rèn trước đây cũng tính
+    // seen: quái đã gặp, el1 tới el11 là tinh anh. got: vũ khí đã từng cầm, vũ khí rèn trước đây cũng tính
     // open: số ô đất đã khai hoang. mat: sợi lá, gỗ, pha lê, sắt, thép, hồng ngọc, lam ngọc, hoàng ngọc. plan: bản vẽ đã mở ở lò rèn. pot: bình thuốc đang cất. arms: vũ khí cất. eggs: trứng thú cưỡi. team: thư gọi bạn đồng hành. guest: thú đang ghé vườn
     open, mat: nums(d?.mat, Array(8).fill(0)), plan: words(d?.plan), pot: nums(d?.pot, Array(9).fill(0)), arms: (Array.isArray(d?.arms) ? d.arms : []).filter(s => typeof s === 'string').slice(0, 12), eggs: nums(d?.eggs, [0, 0, 0, 0]), team: nums(d?.team, Array(6).fill(0)), guest: list(d?.guest, 3, 3),
     hero: [...new Set(list(d?.hero, 30, 30))], alt: nums(d?.alt, Array(9).fill(0), 1), skin: nums(d?.skin, Array(9).fill(0), 2), wear: words(d?.wear),   // hero: nhân vật đã mua. alt: đang dùng chiêu thứ hai. skin: bộ đang mặc. wear: bộ đã mua, dạng 'nhân vật:bộ'
+    // best: rush kỷ lục đấu trùm (giây), beat số trùm nhiều nhất trong một lượt, day ngày gần nhất chơi thử thách, lv và t kết quả tốt nhất ngày đó, ok đã qua chưa, days số ngày đã qua, won số lần thắng, deep số lần qua tầng khó, nook số lần dọn khu ẩn
+    best: Object.fromEntries(['rush', 'beat', 'day', 'lv', 't', 'ok', 'days', 'won', 'deep', 'nook'].map(k => [k, int(d?.best?.[k])])),
     prep: { gun: typeof p.gun === 'string' ? p.gun : '', buff: Number.isInteger(p.buff) ? p.buff : -1, hp: int(p.hp, 4), ar: int(p.ar, 3), mp: int(p.mp, 80), ride: int(p.ride, 4), crew: list(p.crew, 5, 2) },   // ride: 0 là không, còn lại là thú thứ mấy. crew: ai đi cùng. đồ mua cho lượt sắp tới
   };
 }

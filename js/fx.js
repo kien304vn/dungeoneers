@@ -93,7 +93,7 @@ export function makeFx(scene, SHOT) {
     count: () => ({ ents: ents.length, scars: scars.length, ghosts: ghosts.length }),
 
     /* ---------- mỗi khung hình ---------- */
-    frame(dt, { cam, time, shots, torches, zones, lamp = 0xff8a30, air }) {
+    frame(dt, { cam, time, shots, torches, zones, lamp = 0xff8a30, air, fog }) {
       const keep = []; for (const e of ents) { e.t += dt; const k = e.t / e.life; if (k >= 1) continue; keep.push(e); const d = Math.exp(-e.drag * dt); e.vx *= d; e.vy *= d; e.vz *= d; e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; e.rot += e.vr * dt; const s = e.s0 + (e.s1 - e.s0) * (1 - (1 - k) ** 2); (e.dim ? dim : lum).put(e.cell + (e.flat ? FLAT : 0), e.x, e.y, e.z, s, e.long ? e.long * (1 - k * .6) : s * (e.tall ?? 1), e.rot, e.c, e.a * (1 - k)); } ents = keep;
       scars = scars.filter(s => (s.t += dt) < s.life); for (const s of scars) dim.put(s.cell + FLAT, s.x, .028, s.z, s.size * Math.min(1, .6 + s.t * 5), s.size * Math.min(1, .6 + s.t * 5), s.rot, s.c, s.a * Math.min(1, (s.life - s.t) / 2.5));
       for (let i = ghosts.length - 1; i >= 0; i--) { const g = ghosts[i]; g.t += dt; g.m.opacity = .34 * (1 - g.t / .28); if (g.t >= .28) drop(i); }
@@ -114,6 +114,7 @@ export function makeFx(scene, SHOT) {
         if (air === 'ice') dim.put(GLOW, x + Math.sin(time + i) * .3, .1 + up, z, .13, .13, 0, rgb(0xffffff), .75); else if (air === 'fire') lum.put(GLOW, x + Math.sin(time * 2 + i) * .3, .1 + up, z, .11, .11, 0, rgb(i % 3 ? 0xff7a20 : 0xffc040), .8 * (1 - up / 5));
         else if (air === 'forest' && i % 3 === 0) dim.put(SPLAT, x + tw * .6, mod(i * .9 - time * .55, 5), z, .2, .1, time * 1.5 + i, rgb(i % 2 ? 0x9ab84a : 0xd8a040), .85); else lum.put(GLOW, x, .6 + up, z, air ? .16 : .09, air ? .16 : .09, 0, rgb(air ? 0xc8ff70 : 0xffdca0), .34 + tw * (air ? .34 : .22));
       }
+      if (fog) for (let i = 0; i < (phone ? 9 : 18); i++) { const x = cam.x + mod(i * 9.7 + time * (.25 + i % 4 * .09) - cam.x, 34) - 17, z = cam.z + mod(i * 13.3 + time * .08 - cam.z, 26) - 13; dim.put(GLOW, x, .7 + i % 3 * .4, z, 9 + i % 4, 3.6, 0, rgb(fog), .13 + Math.sin(time * .5 + i) * .04); }   // sương là là trên mặt đất
       flashes = flashes.filter(f => (f.t += dt) < f.life); for (const f of flashes) want.push({ ...f, p: f.power * (1 - f.t / f.life) ** 2 });
       want.sort((a, b) => b.p - a.p); lights.forEach((l, i) => { const w = want[i]; l.intensity = w ? w.p : 0; if (w) { l.position.set(w.x, w.y, w.z); l.color.set(w.c); } });
       dim.done(); lum.done();
