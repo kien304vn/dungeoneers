@@ -22,7 +22,7 @@ export const idx = (x, z) => z * MW + x;
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 function layout(floor, R) {
-  if (!floor) return [{ gx: 1, gz: 1, type: 'start', cx: 3 + PX + 13, cz: 3 + PZ + 11, links: [], gates: [], seen: true, hw: 11, hh: 8, done: true }];   // tầng 0: sảnh hai tầng
+  if (!floor) return [{ gx: 1, gz: 1, type: 'start', cx: 3 + PX + 13, cz: 3 + PZ + 11, links: [], gates: [], seen: true, hw: 11, hh: 8, done: true }, { gx: 2, gz: 1, type: 'garden', cx: 3 + PX + 38, cz: 3 + PZ + 14, links: [], gates: [], seen: true, hw: 9, hh: 7, done: true }];   // tầng 0: sảnh hai tầng và khu vườn phía đông
   const pick = a => a[Math.floor(R() * a.length)];
   for (;;) {
     const path = [[Math.floor(R() * G), Math.floor(R() * G)]], has = (x, z) => path.some(p => p[0] === x && p[1] === z);
@@ -71,9 +71,11 @@ export function buildLevel(floor, scene, seed) {
     }
   }
 
+  const out = x => !floor && x > rooms[0].cx + 12; if (!floor) for (let x = rooms[0].cx + 12; x < rooms[1].cx - rooms[1].hw; x++) for (let k = -1; k < 2; k++) cell[idx(x, rooms[1].cz + k)] = 1;   // out: ô ngoài trời
+
   // Sàn: một lưới duy nhất, tối dần sát tường (bóng góc nướng vào màu đỉnh)
-  const pos = [], uv = [], col = [], ind = [], nor = [];
-  for (let z = 0; z < MH; z++) for (let x = 0; x < MW; x++) if (at(x, z)) {
+  const sheet = (yes, ground, color) => { const pos = [], uv = [], col = [], ind = [], nor = [];
+  for (let z = 0; z < MH; z++) for (let x = 0; x < MW; x++) if (at(x, z) && yes(x)) {
     const n = pos.length / 3, v = rnd(.93, 1.05);
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       const w = !at(x + a, z) + !at(x, z + b) + !at(x + a, z + b);
@@ -85,8 +87,8 @@ export function buildLevel(floor, scene, seed) {
   const fg = new THREE.BufferGeometry();
   fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   fg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); fg.setIndex(ind);
-  const fl = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: surface(theme.ground), bumpMap: surface(theme.ground), bumpScale: 2, color: theme.floor, vertexColors: true, roughness: .88 }));
-  fl.receiveShadow = true; root.add(fl);
+  const fl = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: surface(ground), bumpMap: surface(ground), bumpScale: 2, color, vertexColors: true, roughness: .88 }));
+  fl.receiveShadow = true; root.add(fl); return fg; }, lawn = !floor && sheet(out, 'grass', 0xdce6c0), fg = sheet(x => !out(x), theme.ground, theme.floor);
 
   // Tường
   const wall = [];
@@ -94,11 +96,12 @@ export function buildLevel(floor, scene, seed) {
     let d = 9; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (at(x + a, z + b)) d = Math.min(d, Math.max(Math.abs(a), Math.abs(b)));
     if (d <= 4) wall.push([x, z, d]);
   }
-  const side = new THREE.MeshStandardMaterial({ map: surface(theme.side), bumpMap: surface(theme.side), bumpScale: 2, color: theme.wall, roughness: .9 });
-  const top = new THREE.MeshStandardMaterial({ map: surface(theme.top), color: theme.wall, roughness: .9 });
-  const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1.5, 1), [side, side, top, top, side, side], wall.length), mx = new THREE.Matrix4(), c = new THREE.Color();
-  wall.forEach(([x, z, d], i) => { { const tall = !floor && z < rooms[0].cz - rooms[0].hh ? 1.7 : 1; mx.makeScale(1, tall, 1).setPosition(x, .75 * tall + (d > 1 ? rnd(-.05, .02) : .04), z); } wm.setMatrixAt(i, mx); wm.setColorAt(i, c.setScalar([0, 1.12, .62, .36, .18][d] * rnd(.94, 1.05))); });
-  wm.castShadow = wm.receiveShadow = true; root.add(wm);
+  const mx = new THREE.Matrix4(), c = new THREE.Color(), build = (wall, A, B, color) => {
+  const side = new THREE.MeshStandardMaterial({ map: surface(A), bumpMap: surface(A), bumpScale: 2, color, roughness: .9 });
+  const top = new THREE.MeshStandardMaterial({ map: surface(B), color, roughness: .9 });
+  const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1.5, 1), [side, side, top, top, side, side], wall.length);
+  wall.forEach(([x, z, d], i) => { { const tall = !floor && !out(x) && z < rooms[0].cz - rooms[0].hh ? 1.7 : 1; mx.makeScale(1, tall, 1).setPosition(x, .75 * tall + (d > 1 ? rnd(-.05, .02) : .04), z); } wm.setMatrixAt(i, mx); wm.setColorAt(i, c.setScalar([0, 1.12, .62, .36, .18][d] * rnd(.94, 1.05))); });
+  wm.castShadow = wm.receiveShadow = true; root.add(wm); return wm; }, hedge = !floor && build(wall.filter(w => out(w[0])), 'hedge', 'moss', 0xc4d8b0), wm = build(wall.filter(w => !out(w[0])), theme.side, theme.top, theme.wall);
 
   // Vẽ theo lô: hàng trăm cây, băng, đá chỉ tốn vài lần vẽ
   const own = [], crowd = (name, list) => { if (!list.length) return; for (const p of ['b', 'g']) { const g = shape(name, p); if (!g) continue; const im = new THREE.InstancedMesh(g, p === 'b' ? skin : lamp, list.length), o = new THREE.Object3D(); list.forEach(([x, y, z, s], i) => { o.position.set(x, y, z); o.rotation.y = rnd(0, 6.28); o.scale.set(s, s * rnd(.9, 1.15), s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = p === 'b'; im.receiveShadow = true; root.add(im); own.push(im); } };
@@ -113,11 +116,27 @@ export function buildLevel(floor, scene, seed) {
     face(23, 3, cx, GAC, cz - 7, wood, true); face(13, 1, cx, GAC, cz - 5, wood, true); face(13, GAC, cx, GAC / 2, cz - 4.5, stone); for (const a of [-1, 1]) { face(2, 1, cx + a * 10.5, GAC, cz - 5, wood, true); face(2, GAC, cx + a * 10.5, GAC / 2, cz - 4.5, stone); add(prop.stairs(3, GAC, 2), cx + a * 8, cz - 5.5); for (const [len, x] of [[4.2, 4.4], [2, 10.5]]) { const o = add(prop.rail(len), cx + a * x, cz - 4.62); o.position.y = GAC; } for (const s of [-1, 1]) { const o = add(prop.rail(1), cx + a * 8 + s * 1.54, cz - 5); o.position.y = GAC; o.rotation.y = Math.PI / 2; } }
     for (let x = -11; x <= 11; x++) if (Math.abs(Math.abs(x) - 8) > 1) fixed.add(idx(cx + x, cz - 5)); for (const x of [-10, -6, 6, 10]) fixed.add(idx(cx + x, cz - 4));
     const rug = (w, h, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: rugTex(...theme.rug), roughness: 1 })); own.push(m.geometry, m.material.map, m.material); m.rotation.x = -Math.PI / 2; m.position.set(cx + x, .015, cz + z); m.receiveShadow = true; root.add(m); return m; }; rug(6, 9.5, 0, 3.4);
+    rug(8.8, 1.8, 7.4, 3); for (const z of [1, 5]) { add(prop.planter(), cx + 11, cz + z); fixed.add(idx(cx + 11, cz + z)); }
     { const g = rug(20, 1.3, 0, -7); g.position.y = GAC + .012; }
-    for (const [n, x, z] of [['barrel', -11, -3], ['stackbox', 11, -3], ['keg', -11, 1], ['candles', 11, 1], ['candles', -11, 5], ['stackbox', 6, 8], ['barrel', 11, 8]]) { add(prop.decor(n), cx + x, cz + z); fixed.add(idx(cx + x, cz + z)); }
+    for (const [n, x, z] of [['barrel', -11, -3], ['stackbox', 11, -3], ['keg', -11, 1], ['candles', -11, 5], ['stackbox', 6, 8], ['barrel', 11, 8], ['keg', 9, 8]]) { add(prop.decor(n), cx + x, cz + z); fixed.add(idx(cx + x, cz + z)); }
   };
-  const small = [], pads = [];
+  // Vườn ngoài trời: đường đất từ cổng leo vào giữa, luống hai bên, hàng rào, ao, hoa dại, cây to ở góc
+  const garden = r => {
+    const { cx, cz } = r, put = (o, x, z, a = 0) => { add(o, cx + x, cz + z).rotation.y = a; return o; }, block = (...l) => { for (const [x, z] of l) fixed.add(idx(cx + x, cz + z)); }, path = new Set(), pond = new Set();
+    for (let x = -13; x < 9; x++) for (let z = -1; z < 2; z++) path.add(idx(cx + x, cz + z)); for (let x = 5; x < 8; x++) { path.add(idx(cx + x, cz - 2)); path.add(idx(cx + x, cz - 3)); path.add(idx(cx + x, cz + 2)); } pool(path, surface('dirt'), .016, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 1, depthWrite: false }));
+    for (let x = -6; x < -1; x++) for (let z = 6; z < 8; z++) { pond.add(idx(cx + x, cz + z)); block([x, z]); } pool(pond, null, .03, new THREE.MeshStandardMaterial({ color: 0x2b8fd0, vertexColors: true, transparent: true, opacity: .9, roughness: .05, metalness: .1, depthWrite: false }));
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { put(prop.rail(2.9), -6 + i * 3, s * 5); block([-7 + i * 3, s * 5], [-6 + i * 3, s * 5], [-5 + i * 3, s * 5]); }
+    put(prop.scarecrow(), 3, -5, .15); put(prop.hive(), -5, -6.4); put(prop.hay(), 8, 6, .3); put(prop.hay(), 3, 6.6, -.4); put(prop.planter(), -9, -2); put(prop.planter(), -9, 2); block([3, -5], [-5, -6], [8, 6], [3, 7], [-9, -2], [-9, 2]);
+    crowd('oak1', [[cx - 8, 0, cz - 6, 1.05], [cx - 1.5, 0, cz - 6.8, .8], [cx + 8.4, 0, cz - 6.6, .95]]); block([-8, -6], [-1, -7], [-2, -7], [8, -7]); crowd('rock1', [[-6.7, 6.6, .5], [-1.1, 7.1, .55], [8.6, -2.6, .5], ...Array.from({ length: 13 }, (_, i) => [-6.4 + i * .41, 5.62 + (i % 3) * .05, .24 + (i * 7 % 4) * .05]), ...[6, 6.5].flatMap(z => [[-6.5, z, .3], [-1.35, z, .28]])].map(([x, z, s]) => [cx + x, 0, cz + z, s]));
+    for (const [x, z, k] of [[-5.3, 6.5, 0xff9fc4], [-4.6, 7, 0], [-2.3, 6.3, 0xffffff], [-3, 7.1, 0]]) put(prop.lily(k), x, z, x); for (const [x, z] of [[-6.3, 7.1], [-1.5, 6.4], [-5.9, 5.9]]) put(prop.reed(), x, z);
+    const ferns = [], buds = []; for (let i = 0; i < 260 && buds.length < 90; i++) { const x = cx + rnd(-r.hw - .3, r.hw + .3), z = cz + rnd(-r.hh - .3, r.hh + .3), c = idx(Math.round(x), Math.round(z)); if (path.has(c) || pond.has(c) || fixed.has(c) || x > cx + 4 && x < cx + 8 && z < cz - 3 || Math.abs(z - cz) > 1.8 && Math.abs(z - cz) < 4.4 && x > cx - 7.6 && x < cx + 1.6) continue; if (i % 9 === 0) ferns.push([x, 0, z, rnd(.45, .8)]); else buds.push([x, z]); } crowd('fern', ferns);
+    { const bm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.07, 1), new THREE.MeshStandardMaterial({ roughness: .6 }), buds.length), sm = new THREE.InstancedMesh(new THREE.CylinderGeometry(.014, .02, .2, 5), new THREE.MeshStandardMaterial({ color: 0x4a8a34 }), buds.length); buds.forEach(([x, z], i) => { const s = rnd(.8, 1.4); mx.makeScale(s, s * .7, s).setPosition(x, .2, z); bm.setMatrixAt(i, mx); bm.setColorAt(i, c.set([0xffffff, 0xffd84a, 0xff8fb8, 0xb48aff][i % 4])); mx.makeScale(1, 1, 1).setPosition(x, .1, z); sm.setMatrixAt(i, mx); }); bm.castShadow = true; root.add(bm, sm); own.push(bm, sm, bm.geometry, sm.geometry, bm.material, sm.material); }
+    const top = [[], []]; for (const [x, z, d] of wall) if (out(x) && x > cx - r.hw - 1 && d > 1 && z < cz + r.hh && Math.random() < .34) top[Math.random() * 2 | 0].push([x + rnd(-.25, .25), 1.42, z + rnd(-.25, .25), rnd(.75, 1.1)]); crowd('oak1', top[0]); crowd('pine1', top[1]);
+    const a = prop.arbor(); put(a, -13, 0, Math.PI / 2);
+  };
+  const small = [], pads = [], late = [];
   for (const r of rooms) {
+    if (r.type === 'garden') { late.push(r); continue; }
     const zN = r.cz - r.hh - .5;                    // mặt tường phía bắc
     for (let x = r.cx - r.hw + 1; x < r.cx + r.hw; x++) if (!at(x, r.cz - r.hh - 1)) {
       const k = Math.abs(x - r.cx);
@@ -177,6 +196,7 @@ export function buildLevel(floor, scene, seed) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); own.push(g, o);
     const m = new THREE.Mesh(g, o); m.receiveShadow = true; root.add(m); if (map) o.map = map; return m;
   };
+  late.forEach(garden);
   pool(ice, null, .02, new THREE.MeshStandardMaterial({ color: 0x4fb4ec, vertexColors: true, transparent: true, opacity: .85, roughness: .06, metalness: .15, depthWrite: false }));
   const hot = pool(lava, surface('lava'), .02, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, toneMapped: false, depthWrite: false }));
 
@@ -218,7 +238,7 @@ export function buildLevel(floor, scene, seed) {
       return to;
     },
     spot(r, ps, min = 4) { for (let i = 0; i < 200; i++) { const x = r.cx + Math.floor(rnd(-r.hw + 1, r.hw)), z = r.cz + Math.floor(rnd(-r.hh + 1, r.hh)); if (!L.solid(x, z) && ps.every(p => Math.hypot(x - p.x, z - p.z) > min)) return { x, z }; } return { x: r.cx, z: r.cz }; },
-    destroy() { scene.remove(root); fg.dispose(); wm.dispose(); for (const o of own) o.dispose(); },
+    destroy() { scene.remove(root); fg.dispose(); wm.dispose(); if (lawn) { lawn.dispose(); hedge.dispose(); } for (const o of own) o.dispose(); },
   };
   return L;
 }

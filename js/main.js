@@ -437,7 +437,7 @@ function forgeStep(dt) {
     scene.remove(g); glow(p.x, 1.9, p.z, 0xffffff, 1.2, 4, .3); glow(p.x, 1.2, p.z, c, 1, 5.5, .6); fx.star(p.x, 2, p.z, 0xffffff, 4, .22); fx.ray(p.x, p.z, c, 2.6, 1.4); fx.light(p.x, p.z, c, 60, 1.1, 2); ring(p.x, p.z, c, 3.8, .7); ring(p.x, p.z, 0xffffff, 2.2, .4); spark(p.x, 1.6, p.z, c, 26, 6, .15, 5); if (p === P) shake = Math.max(shake, .28); return false;
   });
 }
-function drop(kind, x, z, n = 1) { for (let i = 0; i < n; i++) { const o = kind === 'coin' ? model('coin').children[0] : kind === 'seed' ? prop.seed() : new THREE.Mesh(ball(.11), M.ice); o.castShadow = true; scene.add(o); const a = rnd(0, TAU), s = rnd(1, 3.5); pickups.push({ kind, x, z, y: .4, r: .15, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: rnd(2, 4), o, t: 0 }); } }
+function drop(kind, x, z, n = 1) { for (let i = 0; i < n; i++) { const o = kind === 'coin' ? model('coin').children[0] : kind === 'seed' ? prop.seed() : kind === 'fert' ? prop.loot('bag2') : new THREE.Mesh(ball(.11), M.ice); o.castShadow = true; scene.add(o); const a = rnd(0, TAU), s = rnd(1, 3.5); pickups.push({ kind, x, z, y: .4, r: .15, vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: rnd(2, 4), o, t: 0 }); } }
 function near() { let b = null, bd = 1.6; for (const t of things) if (!t.used && t.kind !== 'portal') { const d = dist(t, P) + (t.kind === 'mount' || P.mount && t.kind === 'weapon' ? .5 : 0); if (d < bd) { b = t; bd = d; } } return b; }
 function interact() {
   const t = P.hp > 0 && near(); if (!t) return;
@@ -455,11 +455,20 @@ function offer() {
 }
 
 /* ========== SẢNH: tiêu vàng giữa các lượt chơi ========== */
-const GACHA = 50, BLESS = 60, FORGE = [0, 0, 0, 120, 220, 380, 600], PLANT = [
-  { name: 'Hoa vàng', n: 2, get: '100 vàng', on: s => s.gold += 100 },
-  { name: 'Cây tim', n: 2, get: '+2 máu tối đa cho lượt tới', on: s => s.prep.hp = Math.min(4, s.prep.hp + 2) },
-  { name: 'Cây sao', n: 3, get: 'một phước lành miễn phí', on: s => s.free++ },
-];
+const GACHA = 50, BLESS = 60, FORGE = [0, 0, 0, 120, 220, 380, 600], PLANT = [                                              // n: lớn trong mấy lượt. loot: [tỉ lệ, món, ít nhất, nhiều nhất]. Vườn lưu số thứ tự nên cây mới thêm ở cuối
+  { name: 'Hướng dương', n: 2, cost: 20, col: '#ffd04a', get: '60 tới 100 vàng, có khi ra hạt giống', loot: [[1, 'gold', 60, 100], [.3, 'seed']] },
+  { name: 'Cây tim', n: 3, cost: 60, col: '#ff7a88', get: '+1 tới 2 máu tối đa, có khi ra vàng', loot: [[1, 'hp', 1, 2], [.4, 'gold', 20, 40]] },
+  { name: 'Cây sao', n: 4, cost: 80, col: '#c3a8ff', get: 'một phước lành miễn phí, có khi ra phân bón', loot: [[1, 'bless', 1, 1], [.3, 'fert']] },
+  { name: 'Cà rốt', n: 1, cost: 10, col: '#ff9a3c', get: '15 tới 30 vàng, có khi ra hạt giống hoặc vũ khí Cà rốt', loot: [[1, 'gold', 15, 30], [.35, 'seed'], [.2, 'gun', 'carrot']] },
+  { name: 'Bí ngô', n: 2, cost: 35, col: '#ffb054', get: '+1 giáp tối đa, có khi ra vàng và phân bón', loot: [[1, 'ar', 1, 1], [.7, 'gold', 30, 60], [.35, 'fert']] },
+  { name: 'Nấm mana', n: 2, cost: 30, col: '#7cc8ff', get: '+20 tới 40 mana tối đa, có khi ra vàng', loot: [[1, 'mp', 20, 40], [.5, 'gold', 15, 30]] },
+  { name: 'Cây vũ khí', n: 4, cost: 90, col: '#ff8a5a', get: 'một vũ khí khởi đầu tốt, có khi ra vàng', loot: [[1, 'gun'], [.5, 'gold', 30, 50]] },
+  { name: 'Cây tiền', n: 5, cost: 120, col: '#ffe27a', get: '220 tới 360 vàng, có khi ra hạt giống và phân bón', loot: [[1, 'gold', 220, 360], [.5, 'seed'], [.3, 'fert']] },
+], FERT = [
+  { name: 'Phân chuồng', cost: 15, col: '#c89a6a', d: 'cây lớn thêm một lượt ngay', stock: 3 },
+  { name: 'Phân vàng', cost: 45, col: '#ffd860', d: 'thu hoạch cây đó được gấp đôi', stock: 1 },
+  { name: 'Phân ma thuật', cost: 90, col: '#d69bff', d: 'cây chín ngay lập tức', stock: 1 },
+], CAN = 6, HELP = 20;
 // Thú cưng: grab là tầm nhặt đồ. Thứ tự gửi qua mạng nên thêm con mới thì thêm ở cuối
 const PETS = {
   slimelet: { name: 'Slime con', how: 'đánh làm quái chậm lại', cost: 150, scale: .62, speed: 6.5, dmg: 3, cd: 1.2, grab: 5, fx: 'cold' },
@@ -482,7 +491,7 @@ function buildHall() {
     if (t.busy > 0) { t.busy -= dt; g.crank.rotation.z -= dt * 14; g.balls.rotation.y += dt * 11; g.balls.position.y = 1.62 + Math.abs(Math.sin(time * 22)) * .07; g.position.x = t.x + Math.sin(time * 60) * .025; if (t.busy <= 0) { g.position.x = t.x; won(t); } } else g.balls.rotation.y += dt * .25; } });
   const w = prop.spring(); w.add(sign('Máy nước', 2.55)); stall('spring', cx - 10, cz + 3, w, () => save.prep.buff >= 0 ? `Đã uống ${BUFFS[save.prep.buff]?.[0]}, dùng cho lượt tới` : `Mua một phước lành · ${save.free ? 'miễn phí' : BLESS + ' vàng'}`, () => save.prep.buff >= 0 ? sfx('empty') : openShop('spring'), { anim(t, dt) { w.water.rotation.y += dt * .6; if (Math.random() < dt * 16) spark(t.x + rnd(-.12, .12), 1.55, t.z + rnd(-.12, .12), 0x9fe4ff, 1, 1.1, .07, 1.6, .6); } });
   const f = prop.forge(); f.add(sign('Lò rèn', 2.6)); stall('forge', cx + 10, cz - 1, f, () => 'Rèn vũ khí mới cho rương', () => openShop('forge'), { anim(t, dt) { if (Math.random() < dt * 24) fx.flame(t.x + rnd(-.22, .22), .85, t.z + .12, .5); if (Math.random() < dt * 4) spark(t.x, .95, t.z + .2, 0xffb040, 2, 1.4, .06, 3, .6); f.hot.color.setRGB(1, .36 + Math.sin(time * 7) * .08, .1); } }); L.walls.add(idx(cx + 11, cz - 1));
-  [[8, 4], [10, 4], [8, 6], [10, 6]].forEach(([x, z], i) => { const t = stall('plot', cx + x, cz + z, new THREE.Group(), () => plotTip(i), t => tend(t, i), { i }); if (!i) { const s = sign('Vườn', 1.9); s.position.x = 1; t.sign = s; } drawPlot(t); });
+  buildGarden();
   PK.forEach((k, i) => {
     const D = PETS[k], x = cx - 10 + i * 2, z = cz + 7, o = prop.cushion(), m = makeUnit(k, null, D.scale), t = stall('pet', x, z, o, () => !save.pets.includes(k) ? `Mua ${D.name} · ${D.cost} vàng · ${D.how}` : save.pet === k ? `Cho ${D.name} ở lại sảnh` : `Dẫn ${D.name} theo · ${D.how}`, () => adopt(k), { k, u: { model: m, x: 0, z: 0, vx: 0, vz: 0, aim: .15, id: 0 } });
     o.add(m.root); if (i === 1) { const s = sign('Thú cưng', 1.75); s.position.x = 1; o.add(s); } t.anim = (t, dt) => { m.root.visible = save.pet !== k; poseUnit(t.u, dt); m.root.position.y += .2; };
@@ -506,15 +515,78 @@ function gear() {
 }
 // Vào hầm: dùng hết những gì đã mua cho lượt này
 function useUp() {
-  const { gun, buff, hp } = save.prep; if (!gun && buff < 0 && !hp) return; gear(); const b = BUFFS[buff]; if (b) b[2](P); if (hp) P.maxHp += hp; P.hp = P.maxHp; if (b || hp) num(P.x, P.z, [b?.[0], hp && `+${hp} máu tối đa`].filter(Boolean).join(', '), '#f7dc97', true); edit(s => { s.prep = { gun: '', buff: -1, hp: 0 }; }); hudSlow();
+  const { gun, buff, hp, ar, mp } = save.prep; if (!gun && buff < 0 && !hp && !ar && !mp) return; gear(); const b = BUFFS[buff]; if (b) b[2](P); P.maxHp += hp; P.hp = P.maxHp; P.maxAr += ar; P.ar = P.maxAr; P.maxMp += mp; P.mp = P.maxMp; if (b || hp || ar || mp) num(P.x, P.z, [b?.[0], hp && `+${hp} máu`, ar && `+${ar} giáp`, mp && `+${mp} mana`].filter(Boolean).join(', '), '#f7dc97', true); edit(s => { s.prep = { gun: '', buff: -1, hp: 0, ar: 0, mp: 0 }; }); hudSlow();
 }
 // Xong một lượt thì cây trong vườn lớn thêm. Vào rồi ra ngay thì không tính
-function finishRun() { flush(); if (!L?.floor || P.counted || kills < 8) return; P.counted = true; edit(s => { for (const p of s.plots) if (p && p.n) p.n--; }); }
-const plotTip = i => { const p = save.plots[i], D = p && PLANT[p.k]; return !p ? save.seeds ? `Trồng cây · còn ${save.seeds} hạt` : 'Đất trống · hạ trùm để lấy hạt giống' : p.n ? `${D.name} · chơi thêm ${p.n} lượt nữa là chín` : `Thu hoạch ${D.name} · ${D.get}`; };
-function drawPlot(t) { const p = save.plots[t.i]; t.o.clear(); t.o.add(prop.plot(p ? p.k : -1, p ? 1 - p.n / PLANT[p.k].n : 0)); if (t.sign) t.o.add(t.sign); }
+function finishRun() { flush(); if (!L?.floor || P.counted || kills < 8) return; P.counted = true; edit(s => { for (const p of s.plots) if (p && p.n) { p.n = Math.max(0, p.n - (p.w ? 2 : 1)); p.w = 0; } s.stock = FERT.map(F => F.stock); }); }
+/* Vườn: trồng, tưới, bón phân, thu hoạch */
+const waters = p => p.n ? `còn ${p.n} lượt` : 'đã chín', stage = p => !p.n ? 2 : p.n >= PLANT[p.k].n ? 0 : 1, seeds = () => save.sack.reduce((a, n) => a + n, 0);
+const plotTip = i => { const p = save.plots[i], D = p && PLANT[p.k]; return !p ? seeds() ? `Trồng cây · còn ${seeds()} hạt` : 'Luống trống · mua hạt ở kho hạt giống' : !p.n ? `Thu hoạch ${D.name}${p.g ? ' gấp đôi' : ''}` : !p.w && save.can ? `Tưới ${D.name} · ${waters(p)}, tưới thì lớn nhanh gấp đôi` : `Bón phân cho ${D.name} · ${waters(p)}${p.w ? ', đã tưới' : ', bình hết nước'}`; };
+function drawPlot(t, st) {
+  const p = save.plots[t.i]; t.o.clear(); t.o.add(prop.bed(!!p?.w && p.n > 0)); t.pl = null; if (!p) return; const g = t.pl = new THREE.Group(), s = st ?? stage(p); g.position.y = .14; t.o.add(g);
+  const spots = p.k === 1 || p.k === 2 || p.k > 5 ? [[0, 0]] : p.k === 4 ? [[-.5, .08], [.45, -.12]] : [[-.66, -.32], [0, -.36], [.66, -.32], [-.66, .32], [0, .3], [.66, .32]];
+  for (const [x, z] of spots) { const o = prop.crop(p.k, s); o.position.set(x, 0, z); o.rotation.y = p.k === 0 ? rnd(-.2, .2) : rnd(-.5, .5); g.add(o); } if (p.g) { const o = prop.sparkbag(); o.position.set(.95, .02, .7); t.o.add(o); }
+}
+const wetPlot = t => { for (let i = 0; i < 26; i++) spark(t.x + rnd(-.9, .9), rnd(.7, 1.3), t.z + rnd(-.6, .6), 0x7fd4ff, 1, .4, .07, 0, .6); };
+function plotAnim(t, dt) {
+  const p = save.plots[t.i], g = t.pl; if (!g || !p) return; g.rotation.z = Math.sin(time * 1.5 + t.i) * .025; t.pop = Math.max(0, (t.pop || 0) - dt * 2.2); g.scale.setScalar(1 + Math.sin(t.pop * Math.PI * 3) * t.pop * .28);
+  if (t.magic > 0) { const a = t.magic; t.magic -= dt; for (const [at, s] of [[.95, 1], [.4, 2]]) if (a > at && t.magic <= at) { drawPlot(t, s); t.pop = 1; sfx('get'); ring(t.x, t.z, s > 1 ? 0xffe08a : 0xc98bff, 1.8, .4); if (s > 1) { fx.ray(t.x, t.z, 0xd69bff, 2.4, 1.2); fx.star(t.x, 1, t.z, 0xffffff, 3, .25); } } if (Math.random() < dt * 60) { const q = rnd(0, TAU); spark(t.x + Math.sin(q) * 1.1, .1, t.z + Math.cos(q) * .9, pick([0xff7ad0, 0x9a7bff, 0x7fe4ff, 0xffe08a]), 1, .3, .11, 6, .8); } }
+  else if (!p.n && Math.random() < dt * 5) fx.star(t.x + rnd(-.8, .8), rnd(.5, 1.3), t.z + rnd(-.5, .5), 0xfff0a0, .35, .3);
+}
 function tend(t, i) {
-  const p = save.plots[i]; if (!p) return save.seeds ? openShop('plot', t) : (sfx('empty'), num(P.x, P.z, 'Chưa có hạt giống', '#d8e8a0')); if (p.n) { sfx('empty'); return num(P.x, P.z, 'Cây chưa chín', '#d8e8a0'); }
-  const D = PLANT[p.k]; flush(); edit(s => { if (s.plots[i] && !s.plots[i].n) { s.plots[i] = null; D.on(s); } }); sfx('get'); sfx('clear'); num(t.x, t.z, D.get, '#ffe08a', true); spark(t.x, .6, t.z, 0xffe08a, 18, 4, .13, 4); drawPlot(t); hudSlow();
+  const p = save.plots[i]; if (t.magic > 0) return;
+  if (!p) return seeds() ? openShop('plant', t) : (sfx('empty'), num(P.x, P.z, 'Chưa có hạt giống', '#d8e8a0')); if (!p.n) return harvest(t, i);
+  if (!p.w && save.can) { edit(s => { const q = s.plots[i]; if (q && !q.w && s.can) { q.w = 1; s.can--; } }); wetPlot(t); drawPlot(t); t.pop = .6; sfx('mana'); return num(t.x, t.z, `Đã tưới · bình còn ${save.can}`, '#9fe4ff'); }
+  openShop('care', t);
+}
+// Đồ thu hoạch vào kho ngay, hình rơi ra chỉ để nhìn: lỡ đi mất cũng không mất đồ
+function harvest(t, i) {
+  const p = save.plots[i], k = p.g ? 2 : 1, got = []; flush();
+  edit(s => {
+    if (!s.plots[i] || s.plots[i].n) return; s.plots[i] = null;
+    for (const [c, kind, lo, hi] of PLANT[p.k].loot) {
+      if (Math.random() > c * k) continue; const v = kind === 'gun' || kind === 'seed' || kind === 'fert' ? 1 : Math.round(rnd(lo, hi)) * k, q = s.prep;
+      if (kind === 'gold') { s.gold += v; got.push(['coin', `+${v} vàng`, '#ffd860', Math.min(16, 4 + v / 14 | 0)]); }
+      else if (kind === 'hp') { q.hp = Math.min(4, q.hp + v); got.push(['heart', `Lượt tới +${q.hp} máu tối đa`, '#ff9aa4']); }
+      else if (kind === 'ar') { q.ar = Math.min(3, q.ar + v); got.push(['shield', `Lượt tới +${q.ar} giáp tối đa`, '#d6deea']); }
+      else if (kind === 'mp') { q.mp = Math.min(80, q.mp + v); got.push(['drop', `Lượt tới +${q.mp} mana tối đa`, '#8fd0ff']); }
+      else if (kind === 'bless') { s.free += v; got.push(['star', `${v} phước lành miễn phí ở máy nước`, '#d9c4ff']); }
+      else if (kind === 'seed') { const n = pickBy([0, 1, 3, 4, 5], a => 60 / PLANT[a].cost); s.sack[n]++; got.push(['seed', `Hạt ${PLANT[n].name}`, '#b8f07a']); }
+      else if (kind === 'fert') { const n = pickBy([0, 1, 2], a => [6, 3, 2][a]); s.fert[n]++; got.push(['bag' + n, FERT[n].name, FERT[n].col]); }
+      else if (q.gun) { s.gold += 50; got.push(['coin', '+50 vàng', '#ffd860', 6]); }   // đã có vũ khí khởi đầu rồi thì đổi thành vàng
+      else { q.gun = lo ?? pickBy(WK.filter(w => { const W = WEAPONS[w]; return !W.boss && (W.rar === 2 || W.rar > 2 && s.forge.includes(w)) && !P.guns.includes(w); }), w => WEAPONS[w].rar > 2 ? 2 : 1); got.push(['gun', WEAPONS[q.gun].name, RAR[WEAPONS[q.gun].rar][1], 1, q.gun]); }
+    }
+  });
+  sfx('clear'); sfx('get'); ring(t.x, t.z, 0xffe08a, 2.2, .5); fx.dust(t.x, t.z, 6, .8); spark(t.x, .6, t.z, 0x8fd05a, 18, 4, .13, 4); drawPlot(t);
+  got.forEach(([shape, label, col, n = 1, id], j) => { for (let c = 0; c < n; c++) { const o = shape === 'gun' ? makeWeapon(id) : shape === 'coin' ? model('coin').children[0] : prop.loot(shape), a = rnd(0, TAU), v = rnd(1.4, 3.2); if (shape === 'gun') o.scale.setScalar(.8); scene.add(o); pickups.push({ kind: 'loot', x: t.x, z: t.z, y: .5, r: .15, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: rnd(4, 6), o, t: -.25 - j * .55 - c * .03, coin: shape === 'coin', label: c ? '' : label, col }); } }); if (got.some(x => x[0] === 'gun')) gear(); hudSlow();
+}
+function buildGarden() {
+  const { cx, cz } = L.rooms[1], T = []; [[-6, -3], [-3, -3], [0, -3], [-6, 3], [-3, 3], [0, 3]].forEach(([x, z], i) => { const t = stall('plot', cx + x, cz + z, new THREE.Group(), () => plotTip(i), t => tend(t, i), { i, anim: plotAnim }); T.push(t); drawPlot(t); });
+  const s = prop.shed(); s.add(sign('Kho hạt giống', 3.1)); stall('shed', cx + 6, cz - 5, s, () => `Kho hạt giống · đang có ${seeds()} hạt`, () => openShop('shed')); for (const x of [5, 7]) for (const z of [-6, -5]) L.walls.add(idx(cx + x, cz + z));
+  const w = prop.well(); w.add(sign('Giếng', 2.5, .42)); stall('well', cx + 6, cz + 4, w, () => save.can < CAN ? `Múc nước · bình còn ${save.can}/${CAN}` : 'Bình nước đang đầy', t => { if (save.can >= CAN) return sfx('empty'); edit(s => { s.can = CAN; }); t.busy = 1; sfx('mana'); num(P.x, P.z, 'Đầy bình nước', '#9fe4ff', true); }, { anim(t, dt) { if (t.busy > 0) { t.busy -= dt; w.bucket.position.y = 1.05 - Math.sin(Math.max(0, t.busy) * Math.PI) * .75; if (Math.random() < dt * 30) spark(t.x + rnd(-.3, .3), .8, t.z + rnd(-.3, .3), 0x7fd4ff, 1, 1.2, .08, 2, .5); } } });
+  farmer(cx, cz, T); zoo(cx, cz);
+}
+// Bác nông dân đi quanh vườn, tới luống nào thì cuốc và tưới luống đó. Lại gần thì bác dừng tay để nói chuyện
+function farmer(cx, cz, T) {
+  const m = makeUnit('farmer', null, 1), u = { model: m, hero: true, x: cx + 4, z: cz, vx: 0, vz: 0, aim: 0, id: 0, melee: true, swing: 0, swingMax: .45 }; m.hand.add(prop.hoe()); m.gun = 'hoe'; m.root.add(sign('Bác nông dân', 2.35, .4)); scene.add(m.root); let way = [], wait = 1, job = null, hi = 0;
+  const go = () => { job = Math.random() < .75 ? pick(T) : null; const x = job ? job.x : cx + pick([4, 6]), z = job ? job.z - Math.sign(job.z - cz) * 1.35 : cz + rnd(-1, 1); way = [[u.x, cz], [x, cz], [x, z]]; };
+  things.push({ kind: 'farmer', x: u.x, z: u.z, o: m.root, u, tip: () => 'Nói chuyện với bác nông dân · mua phân bón', act: () => openShop('farmer'), anim(t, dt) {
+    hi -= dt; const near = dist(P, u) < 2 && state === 'play'; let v = 0; if (near) { u.aim += wrap(ang(u, P) - u.aim) * Math.min(1, dt * 8); if (hi <= 0) num(u.x, u.z, pick(['Chào cháu!', 'Nhớ tưới cây nhé!', 'Đất tốt lắm!', 'Vào hầm cẩn thận!']), '#e8f7b8'); hi = 6; }
+    else if (way.length) { const [x, z] = way[0], d = Math.hypot(x - u.x, z - u.z); if (d < .08) { way.shift(); if (!way.length) wait = job ? 3.2 : 1.5; } else { const a = Math.atan2(x - u.x, z - u.z); v = Math.min(1.9, d / dt); u.vx = Math.sin(a) * v; u.vz = Math.cos(a) * v; u.aim += wrap(a - u.aim) * Math.min(1, dt * 9); } }
+    else if ((wait -= dt) <= 0) go(); else if (job) { u.aim += wrap(ang(u, job) - u.aim) * Math.min(1, dt * 8); if (u.swing <= 0 && Math.random() < dt * 1.6) { u.swing = u.swingMax; u.swingSide = 1; fx.dust(u.x + Math.sin(u.aim) * .7, u.z + Math.cos(u.aim) * .7, 1, .4); } }
+    if (!v) u.vx = u.vz = 0; u.x += u.vx * dt; u.z += u.vz * dt; u.swing = Math.max(0, u.swing - dt); t.x = u.x; t.z = u.z; poseUnit(u, dt);
+  } });
+}
+function zoo(cx, cz) {
+  const g = new THREE.Group(), hens = [0, 1, 2].map(i => ({ o: prop.hen(i), x: cx + 3 + i * 1.6, z: cz + 2 - i * 1.2, a: i * 2, go: 0, t: i })), flies = [0, 1, 2, 3, 4].map(i => ({ o: prop.fly(['#ffd24a', '#ff8fc0', '#8fd0ff', '#ffffff', '#ffa04a'][i]), q: i * 1.9 })); for (const h of [...hens, ...flies]) g.add(h.o); scene.add(g);
+  things.push({ kind: 'zoo', used: true, x: cx + 3, z: cz, o: g, anim(t, dt) {
+    for (const h of hens) { const run = dist(h, P) < 1.1; if ((h.t -= dt) <= 0 || run && !h.run) { h.go = run ? 2.6 : Math.random() < .6 ? .9 : 0; h.a = run ? ang(P, h) : rnd(0, TAU); h.t = rnd(.8, 2.2); } h.run = run; const x = h.x + Math.sin(h.a) * h.go * dt, z = h.z + Math.cos(h.a) * h.go * dt; if (x > cx + 2.2 && x < cx + 8.5 && z > cz - 2.6 && z < cz + 6 && !L.solid(Math.round(x), Math.round(z))) { h.x = x; h.z = z; } else { h.a += Math.PI * .7; h.t = .5; } h.o.rotation.y += wrap(h.a - h.o.rotation.y) * Math.min(1, dt * 8); h.o.position.set(h.x, h.go ? Math.abs(Math.sin(time * 14)) * .06 : 0, h.z); h.o.rotation.x = h.go ? 0 : Math.max(0, Math.sin(time * 5 + h.x)) * .45; }
+    flies.forEach((f, i) => { const q = time * .35 + f.q; f.o.position.set(cx - 2 + Math.sin(q * 1.3 + i) * 5.5, 1 + Math.sin(q * 5) * .25, cz + Math.cos(q + i * 2) * 4.5); f.o.rotation.y = q * 1.7; const k = Math.sin(time * 16 + i) * 1.1; f.o.children[0].rotation.z = k; f.o.children[1].rotation.z = -k; });
+  } });
+}
+function feed(t, f) {
+  let ok = false; const was = stage(save.plots[t.i]); edit(s => { const p = s.plots[t.i]; if (!p || !p.n || !s.fert[f] || f === 1 && p.g) return; ok = true; s.fert[f]--; if (f === 0) p.n--; else if (f === 1) p.g = 1; else p.n = 0; }); if (!ok) return; closeShop();
+  if (f === 2) { drawPlot(t, was); t.magic = 1.5; sfx('fuse'); num(t.x, t.z, 'Lớn nhanh như thổi!', '#e0b0ff', true); } else { drawPlot(t); t.pop = 1; sfx('get'); fx.dust(t.x, t.z, 6, .7); num(t.x, t.z, f ? 'Thu hoạch gấp đôi' : save.plots[t.i].n ? `Còn ${save.plots[t.i].n} lượt` : 'Chín rồi!', FERT[f].col, true); if (f) spark(t.x, .5, t.z, 0xffd860, 20, 3, .12, 4); }
 }
 function adopt(k) {
   const D = PETS[k]; if (!save.pets.includes(k)) { if (!pay(D.cost, s => { s.pets.push(k); s.pet = k; })) return poor(D.cost); sfx('clear'); say(`${D.name} đi theo bạn`); } else edit(s => { s.pet = s.pet === k ? '' : k; }); sfx('get'); fx.dust(P.x, P.z, 5, .7);
@@ -524,7 +596,10 @@ let shopOn = null, blessing = null;
 const SHOP = {
   spring: () => { blessing ??= BUFFS.map((_, i) => i).sort(() => Math.random() - .5).slice(0, 3); return { t: 'Máy nước', p: 'Chọn một phước lành cho lượt chơi tới.', rows: blessing.map(i => ({ n: BUFFS[i][0], d: BUFFS[i][1], c: save.free ? 0 : BLESS, go() { const free = save.free > 0; if (pay(free ? 0 : BLESS, s => { s.prep.buff = i; if (free) s.free--; })) { sfx('heal'); num(P.x, P.z, BUFFS[i][0], '#9fe4ff', true); ring(P.x, P.z, 0x9fe4ff, 2, .5); closeShop(); } } })) }; },
   forge: () => ({ t: 'Lò rèn', p: `Rèn xong thì vũ khí có thể rơi thẳng từ rương và máy quay, ở mọi lượt sau. Đã rèn ${forged().length}/${lockable().length}.`, rows: lockable().map(w => { const W = WEAPONS[w], has = save.forge.includes(w); return { n: W.name, d: `${RAR[W.rar][0]}${W.how ? ', ' + W.how : W.fx ? ', ' + FXN[W.fx] : ''}`, col: RAR[W.rar][1], img: icons[w], c: FORGE[W.rar], done: has && 'Đã rèn', go() { if (pay(FORGE[W.rar], s => { if (!s.forge.includes(w)) s.forge.push(w); })) { sfx('metal'); sfx('get'); drawShop(); } } }; }) }),
-  plot: () => ({ t: 'Trồng cây', p: `Mỗi cây tốn một hạt. Bạn còn ${save.seeds} hạt.`, rows: PLANT.map((D, k) => ({ n: D.name, d: `Chín sau ${D.n} lượt chơi, cho ${D.get}`, label: 'Trồng', c: 0, go() { const t = shopOn.t; edit(s => { if (s.seeds && !s.plots[t.i]) { s.seeds--; s.plots[t.i] = { k, n: D.n }; } }); sfx('get'); fx.dust(t.x, t.z, 6, .7); drawPlot(t); closeShop(); } })) }),
+  plant: () => ({ t: 'Trồng cây', p: 'Chọn hạt để gieo xuống luống này.', rows: PLANT.flatMap((D, k) => save.sack[k] ? [{ n: `${D.name} · còn ${save.sack[k]}`, d: `Chín sau ${D.n} lượt chơi. Cho ${D.get}`, col: D.col, img: icons['cay' + k], label: 'Gieo hạt', c: 0, go() { const t = shopOn.t; edit(s => { if (s.sack[k] && !s.plots[t.i]) { s.sack[k]--; s.plots[t.i] = { k, n: D.n, w: 0, g: 0 }; } }); sfx('get'); fx.dust(t.x, t.z, 6, .7); drawPlot(t); t.pop = 1; closeShop(); } }] : []) }),
+  care: () => { const i = shopOn.t.i, p = save.plots[i], D = PLANT[p.k]; return { t: D.name, p: `${waters(p)[0].toUpperCase()}${waters(p).slice(1)} nữa là chín. ${p.w ? 'Đã tưới, lượt tới lớn gấp đôi.' : 'Bình hết nước, ra giếng múc thêm.'} Chọn phân để bón.`, rows: FERT.map((F, f) => ({ n: `${F.name} · còn ${save.fert[f]}`, d: F.d[0].toUpperCase() + F.d.slice(1), col: F.col, img: icons['phan' + f], label: 'Bón', done: !save.fert[f] ? 'Mua ở bác nông dân' : f === 1 && p.g && 'Đã bón', c: 0, go() { feed(shopOn.t, f); } })) }; },
+  shed: () => ({ t: 'Kho hạt giống', p: 'Cây chỉ lớn khi bạn chơi xong một lượt và hạ từ 8 quái. Trùm cũng rơi hạt giống.', rows: PLANT.map((D, k) => ({ n: `${D.name} · có ${save.sack[k]}`, d: `Chín sau ${D.n} lượt. Cho ${D.get}`, col: D.col, img: icons['cay' + k], c: D.cost, go() { if (pay(D.cost, s => { s.sack[k]++; })) { sfx('get'); drawShop(); } } })) }),
+  farmer: () => { const dry = save.plots.filter(p => p && p.n && !p.w).length; return { t: 'Bác nông dân', p: 'Phân bón về thêm sau mỗi lượt chơi.', rows: [...FERT.map((F, f) => ({ n: `${F.name} · có ${save.fert[f]}`, d: `${F.d[0].toUpperCase()}${F.d.slice(1)}. Bác còn ${save.stock[f]} bao`, col: F.col, img: icons['phan' + f], c: F.cost, done: !save.stock[f] && 'Hết hàng', go() { if (pay(F.cost, s => { s.fert[f]++; s.stock[f]--; })) { sfx('get'); drawShop(); } } })), { n: 'Nhờ bác tưới cả vườn', d: dry ? `${dry} luống đang khô` : 'Luống nào cũng đã tưới', col: '#9fe4ff', img: icons.binh, c: HELP, done: !dry && 'Không cần', go() { if (pay(HELP, s => { for (const p of s.plots) if (p && p.n) p.w = 1; })) { closeShop(); sfx('mana'); for (const t of things) if (t.kind === 'plot' && save.plots[t.i]?.n) { drawPlot(t); wetPlot(t); t.pop = .6; } } } }] }; },
 };
 function openShop(k, t) { if (state !== 'play' || overlay) return; flush(); edit(() => {}); shopOn = { k, t }; overlay = true; mouse.down = false; keys.clear(); drawShop(); show('sShop'); $('shopRows').scrollTop = 0; sfx('swap'); }
 function closeShop() { if (!shopOn) return; shopOn = null; overlay = false; show(null); hudSlow(); }
@@ -545,7 +620,9 @@ function petStep(u, dt) {
 }
 function collect(p) {
   if (p.kind === 'coin') { P.gold++; earn(1); coinN = time - coinAt < .7 ? Math.min(coinN + 1, 10) : 0; coinAt = time; sfx('coin', 1, 0, 1 + coinN * .045); fx.star(p.x + rnd(-.2, .2), 1, p.z + rnd(-.2, .2), 0xffd860, .6, .16); }
-  else if (p.kind === 'seed') { edit(s => s.seeds++); sfx('get'); num(P.x, P.z, '+1 hạt giống', '#b8f07a', true); fx.star(p.x, 1, p.z, 0xb8f07a, 1.4, .2); }
+  else if (p.kind === 'loot') { sfx(p.coin ? 'coin' : 'get'); if (p.label) num(P.x, P.z, p.label, p.col, true); fx.star(p.x, 1, p.z, 0xffe9a0, .7, .16); }
+  else if (p.kind === 'fert') { const f = Math.random() < .5 ? 2 : 1; edit(s => s.fert[f]++); sfx('get'); num(P.x, P.z, '+1 ' + FERT[f].name, FERT[f].col, true); fx.star(p.x, 1, p.z, 0xd69bff, 1.4, .2); }
+  else if (p.kind === 'seed') { const k = pickBy(PLANT.map((_, i) => i), i => 1 / PLANT[i].cost ** .6); edit(s => s.sack[k]++); sfx('get'); num(P.x, P.z, '+1 hạt ' + PLANT[k].name, '#b8f07a', true); fx.star(p.x, 1, p.z, 0xb8f07a, 1.4, .2); }
   else { P.mp = Math.min(P.maxMp, P.mp + 4); sfx('mana'); fx.star(p.x + rnd(-.2, .2), .9, p.z + rnd(-.2, .2), 0x70c0ff, .45, .14); }
   scene.remove(p.o); pickups.splice(pickups.indexOf(p), 1);
 }
@@ -692,7 +769,7 @@ function land(e, dmg, a, kb, fxk, el = P.elem) {               // máy chủ tr�
 function jolt(e) { e.jv = .4; if (time < (e.jn ?? 0)) return; e.jn = time + 1.2; if (auth() && !e.d.boss) e.stun = Math.max(e.stun, .5); fx.star(e.x, 1, e.z, 0xffe860, 1.8, .14); sfxAt(e, 'zap', .3, 1.5); }
 function die(e, a = 0, kb = 4) {
   {
-    e.dead = true; if (e.gone) veil(e, false); if (e.halo) e.halo[2].visible = false; if (e.link) { if (auth()) e.link.stun = Math.max(e.link.stun, 1.6); num(e.link.x, e.link.z, 'Đứt xích!', '#ffb84a', true); e.link.link = null; e.link = null; } if (e.el === 9) addZone('venom', e.x, e.z); if (e.el === 7) drop('mana', e.x, e.z, 8); enemies.splice(enemies.indexOf(e), 1); corpses.push({ model: e.model, t: 0, a, x: e.x, z: e.z, y: 0, k: Math.min(kb, 6), col: BODY[e.kind] ?? 0x8a6a5a, r: e.r, big: e.d.boss, ooze: OOZE.includes(e.kind) }); kills++; P.mp = Math.min(P.maxMp, P.mp + P.leech); drop('coin', e.x, e.z, e.d.gold * (e.el ? 3 : 1)); if (e.d.boss || e.el && Math.random() < .12) drop('seed', e.x, e.z); if (auth() && e.kind === 'slime') for (const s of [-1, 1]) { const q = { x: e.x + s * .5, z: e.z, r: .3 }; L.push(q); spawns.push({ kind: 'slimelet', x: r2(q.x), z: r2(q.z), t: .12, el: 0 }); } if (auth() && e.el === 4) volley(e, 0, TAU / 8, 8, 4.6); if (e.kind === 'shroom') addZone('spore', e.x, e.z); if (auth() && e.kind === 'crystal') volley(e, rnd(0, 1), TAU / 6, 6, 5, 'shard'); if (auth() && e.kind === 'lavaslime') mark(e.x, e.z, 1.5, .8, 3); drop('mana', e.x, e.z, e.d.boss ? 10 : 2); sfxAt(e, e.d.boss ? 'bigdie' : 'die', 1, clamp(.45 / e.r, .7, 1.35)); fx.burst(e.x, .8, e.z, BODY[e.kind] ?? 0xffffff, a, 6, 10, .9);
+    e.dead = true; if (e.gone) veil(e, false); if (e.halo) e.halo[2].visible = false; if (e.link) { if (auth()) e.link.stun = Math.max(e.link.stun, 1.6); num(e.link.x, e.link.z, 'Đứt xích!', '#ffb84a', true); e.link.link = null; e.link = null; } if (e.el === 9) addZone('venom', e.x, e.z); if (e.el === 7) drop('mana', e.x, e.z, 8); enemies.splice(enemies.indexOf(e), 1); corpses.push({ model: e.model, t: 0, a, x: e.x, z: e.z, y: 0, k: Math.min(kb, 6), col: BODY[e.kind] ?? 0x8a6a5a, r: e.r, big: e.d.boss, ooze: OOZE.includes(e.kind) }); kills++; P.mp = Math.min(P.maxMp, P.mp + P.leech); drop('coin', e.x, e.z, e.d.gold * (e.el ? 3 : 1)); if (e.d.boss || e.el && Math.random() < .12) drop('seed', e.x, e.z); if (e.d.boss && Math.random() < .5) drop('fert', e.x, e.z); if (auth() && e.kind === 'slime') for (const s of [-1, 1]) { const q = { x: e.x + s * .5, z: e.z, r: .3 }; L.push(q); spawns.push({ kind: 'slimelet', x: r2(q.x), z: r2(q.z), t: .12, el: 0 }); } if (auth() && e.el === 4) volley(e, 0, TAU / 8, 8, 4.6); if (e.kind === 'shroom') addZone('spore', e.x, e.z); if (auth() && e.kind === 'crystal') volley(e, rnd(0, 1), TAU / 6, 6, 5, 'shard'); if (auth() && e.kind === 'lavaslime') mark(e.x, e.z, 1.5, .8, 3); drop('mana', e.x, e.z, e.d.boss ? 10 : 2); sfxAt(e, e.d.boss ? 'bigdie' : 'die', 1, clamp(.45 / e.r, .7, 1.35)); fx.burst(e.x, .8, e.z, BODY[e.kind] ?? 0xffffff, a, 6, 10, .9);
     if (!coop && arena && !enemies.length && !spawns.length && arena.waves <= 0) slow = e.d.boss ? .9 : .4;   // con cuối phòng: chậm lại một nhịp
     spark(e.x, .7, e.z, 0x5a4460, 12, 4.5, .16, 4);
     if (e === boss) { boss = null; $('boss').hidden = true; boom(e.x, e.z, 4, e.d.col); quake(e.x, e.z, 4.5, e.d.col); marks = []; dropWalls(); for (const b of bombs) scene.remove(b.o); bombs = []; shake = .7; stop = .14; if (auth()) for (const o of [...enemies]) land(o, 999, 0, 1); spawns = []; for (const s of [...shots]) if (s.foe) kill(s); }
@@ -1174,6 +1251,7 @@ function visuals(dt) {
   // hạt
   let i = 0; for (let k = parts.length - 1; k >= 0; k--) { const p = parts[k]; p.t += dt; if (p.t > p.life) { parts.splice(k, 1); continue; } p.vy -= 9 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < .05) { p.y = .05; p.vy *= -.35; p.vx *= .6; p.vz *= .6; } dm.position.set(p.x, p.y, p.z); dm.rotation.set(p.rot + p.t * 6, p.rot, p.t * 5); dm.scale.setScalar(p.size * (1 - p.t / p.life)); dm.updateMatrix(); pm.setMatrixAt(i, dm.matrix); pm.setColorAt(i++, cc.set(p.c)); }
   pm.count = i; pm.instanceMatrix.needsUpdate = true; pm.instanceColor.needsUpdate = true;
+  if (!L.floor && L.rooms[1]) { const k = P.x > L.rooms[1].cx - 11 ? 1 : 0, f = Math.min(1, dt * 2.5); sun.intensity += (L.theme.light + k * .9 - sun.intensity) * f; }   // ra vườn thì nắng hơn
   if (L.boost) L.boost.offset.y = -time * .9; if (L.hot) L.hot.material.map.offset.set(time * .012, Math.sin(time * .3) * .03); fx.frame(dt, { cam, time, shots, torches: L.torches, zones, lamp: L.theme.lamp, air: L.theme.wild });
   for (const d of [...decals]) { d.t += dt; const k = d.t / d.life; if (k >= 1) { scene.remove(d.o); d.o.material.dispose(); d.o.own?.dispose(); decals.splice(decals.indexOf(d), 1); } else d.fn(d.o, k); }
   // máy quay
@@ -1540,7 +1618,7 @@ function send() {
 document.addEventListener('visibilitychange', send);
 
 /* ========== CHẠY ========== */
-icons = weaponIcons(WK); newGame(); { let i = 0; try { i = clamp(+localStorage.getItem('hiepsi-lop') | 0, 0, CLASS.length - 1); } catch { } choose(i); } mouse.x = innerWidth / 2; mouse.y = innerHeight * .8;
+icons = weaponIcons(WK, { ...Object.fromEntries(PLANT.map((_, k) => ['cay' + k, () => prop.crop(k, 2)])), ...Object.fromEntries(FERT.map((_, f) => ['phan' + f, () => prop.loot('bag' + f)])), binh: () => prop.loot('can') }); newGame(); { let i = 0; try { i = clamp(+localStorage.getItem('hiepsi-lop') | 0, 0, CLASS.length - 1); } catch { } choose(i); } mouse.x = innerWidth / 2; mouse.y = innerHeight * .8;
 let last = performance.now(), acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(Math.max(now - last, 0) / 1000, .1); last = now; if (coop) { stop = slow = 0; coop.acc += dt; if (coop.acc >= .05) { const t = coop.acc; coop.acc = 0; netTick(t); } } if (state === 'pause' || state === 'pick') return renderer.render(scene, camera);
@@ -1554,4 +1632,4 @@ const boot = d => { if (d?.f) { saved = d; $('bPlay').textContent = `Chơi tiế
 hot?.snapshot?.(() => { if (coop || !['play', 'pause', 'pick'].includes(state)) return {}; const p = {}; for (const k in P) if (typeof P[k] === 'number' || k === 'guns') p[k] = P[k]; return { f: L.floor, p }; });
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 // Dùng để thử nghiệm trong console
-window.game = { play, toHall, PETS, PLANT, get save() { return save; }, edit, bank, flush, near, useUp, finishRun, openShop, closeShop, end, get shopOn() { return shopOn; }, get pickN() { return blessing; }, collect, lift, forged, lockable, lightPath, ELITE, eliteKind, armKeg, land, mark, volley, get chains() { return chains; }, get kegs() { return kegs; }, drop, addChest, openChest, BUFFS, thirsty, get pickups() { return pickups; }, icons: () => icons, MOUNTS, placeMount, mountUp, dismount, mountHit, swap: () => swap(), dash: () => dash(), MIX, mix, fuse, interact, slotFor, mixList, strike, RAR, randomWeapon, LAST, THEMES, BOSS, ACTS, ENEMIES, POOL, get zoneKinds() { return ZONE; }, draw: true, camera, touch, choose, summon, spawn, thing, addZone, rage, breakProp, WEAPONS, CLASS, get zones() { return zones; }, get bombs() { return bombs; }, get marks() { return marks; }, get walls() { return walls; }, get boss() { return boss; }, pressReady, volleyFx, renderer, fx, boom, cfg, skillFx, volleyFx, renderer, get spawns() { return spawns; }, get coop() { return coop; }, get mates() { return mates; }, get arena() { return arena; }, get phase() { return phase; }, get clock() { return clock; }, enter, goHome, hitPlayer, get P() { return P; }, get L() { return L; }, get enemies() { return enemies; }, get shots() { return shots; }, get things() { return things; }, get state() { return state; }, get room() { return room; }, mouse, keys, step, visuals, coach, loadFloor, hurt, interact, attack, hold, hudSlow, play, render: () => renderer.render(scene, camera), info: () => renderer.info.render, toScreen };
+window.game = { FERT, tend, harvest, feed, play, toHall, PETS, PLANT, get save() { return save; }, edit, bank, flush, near, useUp, finishRun, openShop, closeShop, end, get shopOn() { return shopOn; }, get pickN() { return blessing; }, collect, lift, forged, lockable, lightPath, ELITE, eliteKind, armKeg, land, mark, volley, get chains() { return chains; }, get kegs() { return kegs; }, drop, addChest, openChest, BUFFS, thirsty, get pickups() { return pickups; }, icons: () => icons, MOUNTS, placeMount, mountUp, dismount, mountHit, swap: () => swap(), dash: () => dash(), MIX, mix, fuse, interact, slotFor, mixList, strike, RAR, randomWeapon, LAST, THEMES, BOSS, ACTS, ENEMIES, POOL, get zoneKinds() { return ZONE; }, draw: true, camera, touch, choose, summon, spawn, thing, addZone, rage, breakProp, WEAPONS, CLASS, get zones() { return zones; }, get bombs() { return bombs; }, get marks() { return marks; }, get walls() { return walls; }, get boss() { return boss; }, pressReady, volleyFx, renderer, fx, boom, cfg, skillFx, volleyFx, renderer, get spawns() { return spawns; }, get coop() { return coop; }, get mates() { return mates; }, get arena() { return arena; }, get phase() { return phase; }, get clock() { return clock; }, enter, goHome, hitPlayer, get P() { return P; }, get L() { return L; }, get enemies() { return enemies; }, get shots() { return shots; }, get things() { return things; }, get state() { return state; }, get room() { return room; }, mouse, keys, step, visuals, coach, loadFloor, hurt, interact, attack, hold, hudSlow, play, render: () => renderer.render(scene, camera), info: () => renderer.info.render, toScreen };

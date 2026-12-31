@@ -3,11 +3,12 @@ const KEY = 'hiepsi-kho', int = (v, max = 1e9) => Number.isFinite(+v) ? Math.max
 let memory = false;                                  // trình duyệt không cho lưu: giữ tạm trong lúc chơi
 
 function clean(d) {
-  const p = d?.prep ?? {}, plots = Array.isArray(d?.plots) ? d.plots : [];
+  const p = d?.prep ?? {}, plots = Array.isArray(d?.plots) ? d.plots : [], nums = (a, or, max = 999) => or.map((n, i) => Array.isArray(a) ? int(a[i], max) : n), sack = nums(d?.sack, [1, 0, 0, 2, 0, 0, 0, 0]);
+  if (!Array.isArray(d?.sack)) for (let i = 0; i < int(d?.seeds, 99); i++) sack[i % 3]++;   // hạt của bản cũ chia đều cho ba loại cây cũ
   return {
-    gold: int(d?.gold), forge: words(d?.forge), seeds: int(d?.seeds, 999), free: int(d?.free, 99), pets: words(d?.pets), pet: typeof d?.pet === 'string' ? d.pet : '',
-    plots: [0, 1, 2, 3].map(i => plots[i] ? { k: int(plots[i].k, 2), n: int(plots[i].n, 9) } : null),
-    prep: { gun: typeof p.gun === 'string' ? p.gun : '', buff: Number.isInteger(p.buff) ? p.buff : -1, hp: int(p.hp, 4) },   // đồ mua cho lượt sắp tới
+    gold: int(d?.gold), forge: words(d?.forge), sack, fert: nums(d?.fert, [1, 0, 1]), stock: nums(d?.stock, [3, 1, 1], 9), can: d?.can === undefined ? 6 : int(d.can, 6), free: int(d?.free, 99), pets: words(d?.pets), pet: typeof d?.pet === 'string' ? d.pet : '',
+    plots: [0, 1, 2, 3, 4, 5].map(i => plots[i] ? { k: int(plots[i].k, 7), n: int(plots[i].n, 9), w: int(plots[i].w, 1), g: int(plots[i].g, 1) } : null),
+    prep: { gun: typeof p.gun === 'string' ? p.gun : '', buff: Number.isInteger(p.buff) ? p.buff : -1, hp: int(p.hp, 4), ar: int(p.ar, 3), mp: int(p.mp, 80) },   // đồ mua cho lượt sắp tới
   };
 }
 function load() {
