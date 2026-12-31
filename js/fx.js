@@ -53,6 +53,7 @@ const SHINE = {
   ball: [0xff8a50, 1, .2, 0, .9], sawblade: [0xcfe0ff, 1.4, .24, 0, 1], storm: [0xffd840, 2.6, .34, 10, 0],
   book: [0xffe6a0, 1.5, .28, 0, .9], pebble: [0xd8dee8, .6, .12, 0, .7], javelin: [0xf0e0c0, 0, 0, 0, 1.1],
   poo: [0xc08a40, 1.5, .2, 0, .8], bigpoo: [0xd09a40, 3, .28, 8, 1.4], banana: [0xffe04a, 1.1, .22, 0, .6], egg: [0xfff0c0, .8, .16, 0, .6], goldegg: [0xffc428, 2.2, .5, 10, 1.2], slipper: [0xfff0c0, 1.3, .24, 0, 1], spine: [0xd8e060, .9, .2, 0, .7], word: [0xff7ac0, 2.2, .22, 0, 0], rainbow: [0xffb0e0, 1.8, .3, 8, 0],
+  popcorn: [0xffe9a0, .9, .2, 0, .6], pea: [0x7fe04a, 1.2, .3, 0, .9], duck: [0xffd83a, 1.3, .24, 0, .8], pip: [0xff5a5a, .7, .16, 0, .6], vial0: [0xff5a5a, 1.4, .28, 0, .8], vial1: [0xff4a84, 1.8, .34, 0, .9], vial2: [0x5aa0ff, 1.4, .28, 0, .8], vial3: [0x7a7aff, 1.8, .34, 0, .9], vial4: [0x8af06a, 1.4, .28, 0, .8], vial5: [0xd08cff, 1.4, .28, 0, .8], vial6: [0xff9a4e, 1.4, .28, 0, .8], vial7: [0x8ff0e8, 1.4, .28, 0, .8], vial8: [0xffb8ec, 1.4, .28, 0, .8], vial: [0xbfe8ff, 1.2, .26, 0, .8], bigvial: [0xbfe8ff, 1.7, .32, 0, .9],
   orb: [0xff2048, 1.5, .42, 0, .7], bolt: [0xff2048, 1.2, .34, 0, .9], foebone: [0xff2048, 1.4, .36, 0, .7], thorn: [0xff2048, 1.2, .32, 0, .8], shard: [0xff2060, 1.3, .32, 0, .8], ember: [0xff4a18, 1.7, .44, 0, .8],
 };
 

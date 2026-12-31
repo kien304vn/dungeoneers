@@ -5,7 +5,7 @@ import { buildLevel, idx, THEMES, LAST } from './dungeon.js';
 import { sfx, startAudio, toggleMute, setMood, setVol, SOUNDS } from './audio.js';
 import { makeFx, arcGeo, phone, SOLID, SCORCH, FROST, SPLAT, TAIL } from './fx.js';
 import { openNet, fits } from './net.js';
-import { save, edit, earn, bank, flush, pay } from './save.js';
+import { save, edit, earn, bank, flush, pay, noPrep } from './save.js';
 import { fall, FLY, onHead } from './rig.js';
 
 const $ = id => document.getElementById(id), TAU = Math.PI * 2;
@@ -78,7 +78,26 @@ export const WEAPONS = {
   storm:    { name: 'Trượng cầu sấm', how: 'cầu sét bay chậm, dội tường, giật mọi con ở gần', rar: 4, fx: 'jolt', tesla: 3, dmg: 6, tick: 2.2, cd: 1.1, speed: 5.5, mana: 5, shot: 'storm', r: .36, bounce: 4, bsnd: 'zap', pierce: true, life: 3.2, kb: 1, snd: 'zap', col: 0xffe860 },
   // Món khởi đầu của Thánh kỵ sĩ. daze: tụ đủ lực thì trúng ai cũng choáng
   flail:    { name: 'Chùy xích', how: 'giữ để tụ lực, đủ lực xoay quanh mình làm choáng', rar: 0, melee: true, charge: .9, daze: true, dmg: 4, full: 15, cd: .5, range: 2.2, arc: 2.2, mana: 0, kb: 8, col: 0xffe08a },
+  // Đồ độc quyền của vườn (farm): chỉ thu hoạch mới có, rương và máy quay không ra, không dung hợp
+  saber:    { name: 'Kiếm ánh sáng', farm: 1, how: 'chém bật đạn ngược về phía quái, không tốn mana', rar: 3, melee: true, reflect: true, dmg: 5.6, cd: .33, range: 2.3, arc: 2.4, mana: 0, kb: 4, snd: 'moon', col: 0x5dff8a },
+  corn:     { name: 'Súng bắp rang', farm: 1, how: 'bắn bỏng ngô liên thanh', rar: 2, dmg: 1.9, cd: .11, speed: 16, mana: 1, shot: 'popcorn', jitter: .2, spin: 14, life: .7, kb: 1, snd: 'pop', col: 0xffe58a },
+  melon:    { name: 'Dưa hấu', farm: 1, how: 'ném vào chỗ con trỏ, nổ văng hạt, vỏ làm quái trượt té', rar: 2, lob: true, toss: 'melon', mess: 'melon', zone: 'peel', dmg: 10, cd: .9, mana: 3, boom: 1.9, kb: 6, snd: 'throw', col: 0xff5a5a, pop: { n: 9, shot: 'pip', speed: 13, life: .4, dmg: 2.5, kb: 1, col: 0xff5a5a } },
+  duck:     { name: 'Vịt cao su', farm: 1, how: 'dội tường, dội cả vào quái, càng dội càng đau', rar: 1, dmg: 4.4, cd: .5, speed: 13, mana: 1, shot: 'duck', r: .24, bounce: 6, grow: .15, rebound: true, spin: 7, bsnd: 'slip', slap: 'slip', life: 2.8, kb: 6, snd: 'slip', col: 0xffd83a },
+  pea:      { name: 'Cây đậu bắn', farm: 1, how: 'mỗi lần nhả ba hạt đậu', rar: 2, dmg: 2.1, cd: .42, speed: 17, mana: 1, shot: 'pea', n: 3, spread: .08, kb: 2, snd: 'pop', col: 0x8ae85a },
+  // Bình là vũ khí: còn thuốc hay đã rỗng đều chọi được, bình tự bay về tay. fill: thuốc thứ mấy trong POTION, bình rỗng thì không có
+  jar0:     { name: 'Bình máu nhỏ', farm: 1, jar: 1, fill: 0, how: 'chọi rồi bay về tay, uống thì bạn và bạn đồng hành hồi 3 máu', rar: 1, shot: 'vial0', dmg: 3, cd: .3, speed: 15, mana: 0, r: .26, boomer: .5, slap: 'bonk', spin: 15, kb: 5, snd: 'throw', col: 0xff5a5a },
+  jar1:     { name: 'Bình máu lớn', farm: 1, jar: 1, fill: 1, how: 'chọi rồi bay về tay, uống thì bạn và bạn đồng hành hồi đầy máu', rar: 2, shot: 'vial1', dmg: 5, cd: .3, speed: 15, mana: 0, r: .26, boomer: .55, slap: 'bonk', spin: 12, kb: 8, snd: 'throw', col: 0xff4a84 },
+  jar2:     { name: 'Bình mana nhỏ', farm: 1, jar: 1, fill: 2, how: 'chọi rồi bay về tay, uống thì hồi 70 mana', rar: 1, shot: 'vial2', dmg: 3, cd: .3, speed: 15, mana: 0, r: .26, boomer: .5, slap: 'bonk', spin: 15, kb: 5, snd: 'throw', col: 0x5aa0ff },
+  jar3:     { name: 'Bình mana lớn', farm: 1, jar: 1, fill: 3, how: 'chọi rồi bay về tay, uống thì hồi đầy mana', rar: 2, shot: 'vial3', dmg: 5, cd: .3, speed: 15, mana: 0, r: .26, boomer: .55, slap: 'bonk', spin: 12, kb: 8, snd: 'throw', col: 0x7a7aff },
+  jarS:     { name: 'Bình rỗng nhỏ', farm: 1, jar: 1, how: 'hết thuốc, vẫn chọi được', rar: 0, shot: 'vial', dmg: 3, cd: .3, speed: 15, mana: 0, r: .26, boomer: .5, slap: 'bonk', spin: 15, kb: 5, snd: 'throw', col: 0xd8f2ff },
+  jarB:     { name: 'Bình rỗng lớn', farm: 1, jar: 1, how: 'hết thuốc, vẫn chọi được', rar: 0, shot: 'bigvial', dmg: 5, cd: .3, speed: 15, mana: 0, r: .26, boomer: .55, slap: 'bonk', spin: 12, kb: 8, snd: 'throw', col: 0xd8f2ff },
+  jar4:     { name: 'Bình chạy nhanh', farm: 1, jar: 1, fill: 4, how: 'chọi rồi bay về tay, uống thì chạy nhanh gấp đôi trong 30 giây', rar: 2, shot: 'vial4', dmg: 3, cd: .3, speed: 15, mana: 0, r: .26, boomer: .5, slap: 'bonk', spin: 15, kb: 5, snd: 'throw', col: 0x8af06a },
+  jar5:     { name: 'Bình hăng máu', farm: 1, jar: 1, fill: 5, how: 'chọi rồi bay về tay, uống thì chiêu hồi nhanh gấp đôi trong 90 giây', rar: 2, shot: 'vial5', dmg: 3, cd: .3, speed: 15, mana: 0, r: .26, boomer: .5, slap: 'bonk', spin: 15, kb: 5, snd: 'throw', col: 0xd08cff },
+  jar6:     { name: 'Bình nước ớt', farm: 1, jar: 1, fill: 6, how: 'chọi rồi bay về tay, uống thì đánh đau hơn 30% và gây cháy trong 40 giây', rar: 2, shot: 'vial6', dmg: 3, cd: .3, speed: 15, mana: 0, r: .26, boomer: .5, slap: 'bonk', spin: 15, kb: 5, snd: 'throw', col: 0xff9a4e },
+  jar7:     { name: 'Bình tí hon', farm: 1, jar: 1, fill: 7, how: 'chọi rồi bay về tay, uống thì người bé lại, đạn khó trúng trong 40 giây', rar: 2, shot: 'vial7', dmg: 3, cd: .3, speed: 15, mana: 0, r: .26, boomer: .5, slap: 'bonk', spin: 15, kb: 5, snd: 'throw', col: 0x8ff0e8 },
+  jar8:     { name: 'Bình bong bóng', farm: 1, jar: 1, fill: 8, how: 'chọi rồi bay về tay, uống thì đỡ trọn 5 đòn kế tiếp', rar: 2, shot: 'vial8', dmg: 3, cd: .3, speed: 15, mana: 0, r: .26, boomer: .5, slap: 'bonk', spin: 15, kb: 5, snd: 'throw', col: 0xffb8ec },
 };
+const farmed = Object.keys(WEAPONS).filter(w => WEAPONS[w].farm && !WEAPONS[w].jar), common = w => !WEAPONS[w].boss && !WEAPONS[w].farm;   // common: vũ khí có thể ra từ rương, máy quay, lò rèn
 // Dung hợp: cầm đủ hai món đầu thì ghép thành món thứ ba. Món mạnh luôn ghép tiếp với một món nhặt được, nên không bao giờ cần ba tay
 // Tay không: tự dùng khi hết mana. Không nằm trong danh sách vũ khí nên không rơi ra, không dung hợp
 Object.defineProperty(WEAPONS, 'fist', { value: { name: 'Tay không', rar: 0, melee: true, bare: true, dmg: 3, cd: .34, range: 1.6, arc: 2, mana: 0, kb: 4 } });
@@ -116,12 +135,13 @@ export const MOUNTS = {
 };
 const MK = Object.keys(MOUNTS);
 // Bình máu chỉ có trong rương: bình nhỏ +3, bình lớn hồi đầy. Đang cưỡi mà thú bị thương thì thú được hồi, không thì hồi cho người
-const thirsty = () => P.mount && P.mount.hp < MOUNTS[P.mount.k].hp ? 'mount' : P.hp < P.maxHp ? 'hero' : null;
+const thirsty = () => P.mount && P.mount.hp < MOUNTS[P.mount.k].hp ? 'mount' : P.hp < P.maxHp ? 'hero' : savers().some(q => q.hp < q.D.hp) ? 'pal' : null;
 function drink(full) {
   const m = thirsty() === 'mount', o = m ? P.mount : P, max = m ? MOUNTS[P.mount.k].hp : P.maxHp, n = Math.min(full ? max : 3, max - o.hp), c = m ? 0xffb45a : 0x7be07b; o.hp += n;
-  num(P.x, P.z, `+${Math.ceil(n)} máu${m ? ' thú' : ''}`, m ? '#ffc070' : '#7be07b', true); ring(P.x, P.z, c, full ? 2.6 : 1.6, .4); glow(P.x, .9, P.z, c, 1, full ? 4 : 2.6, .4); spark(P.x, .8, P.z, c, full ? 18 : 9, 3.5, .13, 3, .7); sfx('heal'); sfx('get');
+  for (const q of savers()) { const v = Math.min(full ? 99 : 3, q.D.hp - q.hp); if (v > 0) { q.hp += v; num(q.x, q.z, `+${Math.ceil(v)} máu`, '#7be07b'); glow(q.x, .6, q.z, 0x7be07b, 1, 2.2, .4); } }
+  if (n > 0) num(P.x, P.z, `+${Math.ceil(n)} máu${m ? ' thú' : ''}`, m ? '#ffc070' : '#7be07b', true); ring(P.x, P.z, c, full ? 2.6 : 1.6, .4); glow(P.x, .9, P.z, c, 1, full ? 4 : 2.6, .4); spark(P.x, .8, P.z, c, full ? 18 : 9, 3.5, .13, 3, .7); sfx('heal'); sfx('get');
 }
-const potionTip = t => { const w = thirsty(), n = t.full ? 'Bình máu đầy' : 'Bình máu +3'; return w ? `Uống ${n.toLowerCase()} · ${t.full ? 'hồi đầy' : 'hồi 3'} máu cho ${w === 'mount' ? MOUNTS[P.mount.k].name : 'bạn'}` : `${n} · máu đang đầy, để dành`; };
+const potionTip = t => { const w = thirsty(), n = t.full ? 'Bình máu đầy' : 'Bình máu +3'; return w ? `Uống ${n.toLowerCase()} · ${t.full ? 'hồi đầy' : 'hồi 3'} máu cho ${w === 'mount' ? MOUNTS[P.mount.k].name : w === 'pal' ? 'bạn đồng hành' : 'bạn'}` : `${n} · máu đang đầy, để dành`; };
 function flask(full) {
   const put = (g, geo, m, x = 0, y = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, 0); o.castShadow = m !== glass; g.add(o); };
   const g = new THREE.Group(), h = g.w = new THREE.Group(), k = full ? 1.35 : 1, red = mat(full ? 0xff3d7a : 0xe0352f, .15, .1, full ? 0xb01048 : 0x90100c), glass = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .28, roughness: .1, depthWrite: false }), trim = full ? mat(0xe2ae45, .3, .8) : mat(0x9a8468, .8);
@@ -281,6 +301,10 @@ const SHOT = {
   ball: () => { const g = new THREE.Group(), w = makeWeapon('ball'); w.position.y = .2; g.add(w); return g; }, sawblade: () => { const g = new THREE.Group(), w = makeWeapon('sawblade'); w.rotation.x = -Math.PI / 2; w.position.z = -.3; g.add(w); return g; },
   storm: () => { const g = new THREE.Group(), m = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }); g.add(new THREE.Mesh(ball(.2), m(0xfffbe0))); for (const [x, z] of [[0, 0], [1.1, .5], [2.1, -.6]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(.32, .022, 5, 18), m(0xffd830)); t.rotation.set(x, 0, z); g.add(t); } return g; },
   ward: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(ball(.17), new THREE.MeshBasicMaterial({ color: 0xe6eeff, toneMapped: false }))); return g; }, prism: () => { const o = new THREE.Mesh(new THREE.OctahedronGeometry(.17), new THREE.MeshBasicMaterial({ color: 0xe6b8ff })); o.scale.z = 2; return o; }, phoenix: () => { const g = tipped(0xffc040, .16); g.scale.setScalar(1.2); return g; },
+  popcorn: () => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xfff4d0 }); for (const [x, y, z, r] of [[0, 0, 0, .1], [.08, .03, .04, .075], [-.07, .02, .05, .08], [.01, .07, -.06, .075]]) { const o = new THREE.Mesh(ball(r), m); o.position.set(x, y, z); g.add(o); } const c = new THREE.Mesh(ball(.05), new THREE.MeshBasicMaterial({ color: 0xffb428 })); c.position.y = .1; g.add(c); return g; },
+  pea: () => new THREE.Mesh(ball(.13), new THREE.MeshBasicMaterial({ color: 0x8ae85a })), pip: () => { const o = new THREE.Mesh(ball(.07), new THREE.MeshBasicMaterial({ color: 0x3a1a14 })); o.scale.z = 1.8; return o; }, duck: () => { const g = new THREE.Group(), w = makeWeapon('duck'); w.position.y = .25; w.rotation.y = -Math.PI / 2; g.add(w); return g; },
+  ...Object.fromEntries([0xff3a3a, 0xff2a6a, 0x3a8cff, 0x5a5aff, 0x6fe04a, 0xc86bff, 0xff7a1e, 0x7fe8e0, 0xffa8e8].map((c, i) => ['vial' + i, () => { const g = new THREE.Group(), w = prop.vial(c, i === 1 || i === 3); w.rotation.x = Math.PI / 2; w.position.z = -.22; g.add(w); return g; }])),
+  vial: () => { const g = new THREE.Group(), w = prop.vial(undefined, false, true); w.rotation.x = Math.PI / 2; w.position.z = -.2; g.add(w); return g; }, bigvial: () => { const g = new THREE.Group(), w = prop.vial(undefined, true, true); w.rotation.x = Math.PI / 2; w.position.z = -.26; g.add(w); return g; },
   bolt: () => { const g = SHOT.arrow(), r = new THREE.Mesh(ball(.13), foeRim); r.position.z = .3; g.add(r); return g; },
 };
 const moonGeo = new THREE.RingGeometry(.62, 1, 24, 1, -.95, 1.9).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2);
@@ -315,9 +339,9 @@ const fx = makeFx(scene, SHOT);
 const BODY = { goblin: 0x7fb044, bomber: 0xa8c030, shaman: 0x5f8a34, gobking: 0x6f9c3c, archer: 0xe8dfc6, skeleton: 0xe8dfc6, skelking: 0xe8dfc6, mage: 0x7a4ac0, brute: 0x9a5a4a, slime: 0x6fd05a, slimelet: 0x6fd05a, boss: 0x8d2020, wolf: 0x6a7282, shroom: 0xd23a40, thorn: 0x5a9a4a, treant: 0xc22a30, bat: 0x6f78b8, crystal: 0xa9dcf2, yeti: 0xb4c6de, queen: 0xc4ecfa, imp: 0xb01c28, lavaslime: 0xff7a20, salam: 0xd9702a, dragon: 0xc23a24 }, OOZE = ['thorn', 'goblin', 'bomber', 'shaman', 'slime', 'slimelet', 'gobking'];
 
 function newGame(first = 1, sd) {
-  if (P) { saddle(P, null); unpet(P); }
-  P = { hero: true, id: 0, x: 0, z: 0, vx: 0, vz: 0, r: .34, aim: 0, hp: 7, maxHp: 7, ar: 5, maxAr: 5, mp: 160, maxMp: 160, gold: 0, speed: 5.6, guns: ['sword', 'bow'], cur: 0, cd: 0, dash: 0, dashCd: 1.1, dashWait: 0, rage: 0, rageWait: 0, safe: 0, chill: 0, hot: 0, calm: 0, extra: 0, reach: 1, meleeUp: 0, crit: .06, leech: 0, side: 1, cls, skillCd: CLASS[cls].cd, elem: 1, charge: 0, combo: 0, aimD: 4, steel: 0, fill: -1, fuse: null, mount: null, mcd: 0, mwait: 0, guard: 0, soaked: 0, clank: 0, burstWait: 0, haste: 0, mire: 0, ...structuredClone(CLASS[cls].p) };
-  dress(); kills = 0; clock = 0; if (first !== null) loadFloor(first, sd); if (!first) gear();
+  if (P) { saddle(P, null); unpet(P); dropCrew(P); }
+  P = { hero: true, id: 0, x: 0, z: 0, vx: 0, vz: 0, r: .34, aim: 0, hp: 7, maxHp: 7, ar: 5, maxAr: 5, mp: 160, maxMp: 160, gold: 0, speed: 5.6, guns: ['sword', 'bow'], cur: 0, cd: 0, dash: 0, dashCd: 1.1, dashWait: 0, rage: 0, rageWait: 0, safe: 0, chill: 0, hot: 0, calm: 0, extra: 0, reach: 1, meleeUp: 0, crit: .06, leech: 0, side: 1, cls, skillCd: CLASS[cls].cd, elem: 1, charge: 0, combo: 0, aimD: 4, steel: 0, fill: -1, fuse: null, mount: null, mcd: 0, mwait: 0, guard: 0, soaked: 0, clank: 0, burstWait: 0, haste: 0, mire: 0, bubble: 0, crew: [], ...structuredClone(CLASS[cls].p) };
+  dress(); kills = 0; clock = 0; if (first !== null) loadFloor(first, sd); if (!first) gear(); if (first === null && L && !L.floor) setCrew();
 }
 let hero = null;
 // Màu của bốn hiệp sĩ trong đội
@@ -335,7 +359,7 @@ function grip() {
 }
 function clearAll() { for (const f of forging) scene.remove(f.g); forging = []; for (const e of enemies) scene.remove(e.model.root); for (const c of corpses) scene.remove(c.model.root); for (const s of shots) { scene.remove(s.o); if (s.shot === 'rainbow') bows.push(s.o); } for (const p of pickups) scene.remove(p.o); for (const t of things) scene.remove(t.o); for (const d of decals) scene.remove(d.o); for (const b of bombs) scene.remove(b.o); for (const z of zones) scene.remove(z.o); for (const w of walls) if (w.o) scene.remove(w.o); walls = []; marks = []; bombs = []; zones = []; for (const c of chains) scene.remove(c.o); chains = []; kegs = []; enemies = []; corpses = []; shots = []; pickups = []; spawns = []; things = []; decals.length = 0; parts.length = 0; fx.clear(); slow = 0; boss = arena = null; $('boss').hidden = true; }
 function loadFloor(n, sd = Math.random() * 2 ** 31 | 0) {
-  const from = L?.floor; closeShop(); flush(); P.charge = 0; clearAll(); L?.destroy(); L = buildLevel(n, scene, sd); mood(L.theme); P.chill = P.hot = 0; if (n && (phase === 'wait' || phase === 'open')) phase = 'play'; if (coop && n) coop.ready = false; if (from === 0 && n === 1) { P.ar = P.maxAr; P.calm = 0; P.mp = P.maxMp; P.gold = kills = clock = 0; } if (P.hp <= 0) P.hp = Math.ceil(P.maxHp / 2); P.rev = 0; const s = L.rooms[0]; P.x = s.cx + (coop ? (coop.c - 1.5) * .9 : 0); P.z = s.cz + 1; P.vx = P.vz = 0; P.mp = Math.min(P.maxMp, P.mp + 60); room = s; s.seen = true; cam.x = P.x; cam.z = P.z;
+  const from = L?.floor; closeShop(); flush(); P.charge = 0; clearAll(); L?.destroy(); L = buildLevel(n, scene, sd); mood(L.theme); P.chill = P.hot = 0; if (n && (phase === 'wait' || phase === 'open')) phase = 'play'; if (coop && n) coop.ready = false; if (from === 0 && n === 1) { P.ar = P.maxAr; P.calm = 0; P.mp = P.maxMp; P.gold = kills = clock = 0; } if (P.hp <= 0) P.hp = Math.ceil(P.maxHp / 2); P.rev = 0; const s = L.rooms[0]; P.x = s.cx + (coop ? (coop.c - 1.5) * .9 : 0); P.z = s.cz + 1; P.vx = P.vz = 0; P.mp = Math.min(P.maxMp, P.mp + 60); room = s; s.seen = true; cam.x = P.x; cam.z = P.z; for (const q of savers()) { q.x = P.x + (q.i ? .8 : -.8); q.z = P.z + .7; q.vx = q.vz = q.far = 0; }
   luck = [];
   for (const r of L.rooms) {
     if (r.type === 'treasure') luck.push(L.rooms.indexOf(r)), thing('chest', r.cx, r.cz, { ri: L.rooms.indexOf(r), rich: true, text: 'Mở rương báu' });
@@ -410,7 +434,7 @@ function openChest(t) { if (t.used) return; t.used = true; t.open = 0; sfx('ches
 const pickBy = (list, w8) => { let s = rnd(0, list.reduce((a, w) => a + w8(w), 0)); return list.find(w => (s -= w8(w)) <= 0) ?? list[0]; };
 // Rương chủ yếu ra nguyên liệu, hay ra món ghép được với thứ đang cầm. Đồ mạnh nhặt sẵn chỉ là may mắn
 function randomWeapon(rich) {
-  const n = forged().length, lucky = Math.random() < (rich ? .2 + n * .01 : .04 + n * .004), ok = w => !WEAPONS[w].boss && !P.guns.includes(w);
+  const n = forged().length, lucky = Math.random() < (rich ? .2 + n * .01 : .04 + n * .004), ok = w => common(w) && !P.guns.includes(w);
   if (!lucky && (rich || Math.random() < .6)) { const pairs = []; for (const w of WK) if (WEAPONS[w].rar < 2 && ok(w)) for (const g of P.guns) { const out = mix(w, g); if (out) pairs.push([w, WEAPONS[out].rar]); } if (pairs.length) return pickBy(pairs, p => p[1])[0]; }
   return pickBy(WK.filter(w => ok(w) && (lucky ? (WEAPONS[w].rar === 2 || save.forge.includes(w)) && (rich || WEAPONS[w].rar < 5) : WEAPONS[w].rar < 2)), w => { const k = WEAPONS[w].rar; return [3, 3, 4, 2, 1, .8, .8][k] * (k > 1 ? 1 + (L.floor - 1) * (k > 4 ? 2 : .45) : 1); });
 }
@@ -455,20 +479,47 @@ function offer() {
 }
 
 /* ========== SẢNH: tiêu vàng giữa các lượt chơi ========== */
-const GACHA = 50, BLESS = 60, FORGE = [0, 0, 0, 120, 220, 380, 600], PLANT = [                                              // n: lớn trong mấy lượt. loot: [tỉ lệ, món, ít nhất, nhiều nhất]. Vườn lưu số thứ tự nên cây mới thêm ở cuối
-  { name: 'Hướng dương', n: 2, cost: 20, col: '#ffd04a', get: '60 tới 100 vàng, có khi ra hạt giống', loot: [[1, 'gold', 60, 100], [.3, 'seed']] },
-  { name: 'Cây tim', n: 3, cost: 60, col: '#ff7a88', get: '+1 tới 2 máu tối đa, có khi ra vàng', loot: [[1, 'hp', 1, 2], [.4, 'gold', 20, 40]] },
-  { name: 'Cây sao', n: 4, cost: 80, col: '#c3a8ff', get: 'một phước lành miễn phí, có khi ra phân bón', loot: [[1, 'bless', 1, 1], [.3, 'fert']] },
-  { name: 'Cà rốt', n: 1, cost: 10, col: '#ff9a3c', get: '15 tới 30 vàng, có khi ra hạt giống hoặc vũ khí Cà rốt', loot: [[1, 'gold', 15, 30], [.35, 'seed'], [.2, 'gun', 'carrot']] },
-  { name: 'Bí ngô', n: 2, cost: 35, col: '#ffb054', get: '+1 giáp tối đa, có khi ra vàng và phân bón', loot: [[1, 'ar', 1, 1], [.7, 'gold', 30, 60], [.35, 'fert']] },
-  { name: 'Nấm mana', n: 2, cost: 30, col: '#7cc8ff', get: '+20 tới 40 mana tối đa, có khi ra vàng', loot: [[1, 'mp', 20, 40], [.5, 'gold', 15, 30]] },
-  { name: 'Cây vũ khí', n: 4, cost: 90, col: '#ff8a5a', get: 'một vũ khí khởi đầu tốt, có khi ra vàng', loot: [[1, 'gun'], [.5, 'gold', 30, 50]] },
-  { name: 'Cây tiền', n: 5, cost: 120, col: '#ffe27a', get: '220 tới 360 vàng, có khi ra hạt giống và phân bón', loot: [[1, 'gold', 220, 360], [.5, 'seed'], [.3, 'fert']] },
+const GACHA = 50, BLESS = 60, FORGE = [0, 0, 0, 120, 220, 380, 600], PLANT = [                                              // n: lớn trong mấy lượt. loot: [tỉ lệ, món, ít nhất, nhiều nhất, chọn trong]. lure: cây này gọi con thú nào tới. Vườn lưu số thứ tự nên cây mới thêm ở cuối
+  { name: 'Hướng dương', n: 2, cost: 20, lure: 1, col: '#ffd04a', get: '60 tới 100 vàng, sợi lá', may: 'thuốc, Cây đậu bắn', loot: [[1, 'gold', 60, 100], [1, 'mat', 2, 3, 0], [.3, 'seed'], [.25, 'pot', 1, 1, [4, 7]], [.12, 'farm', 1, 1, ['pea']]] },
+  { name: 'Cây tim', n: 3, cost: 60, lure: 0, col: '#ff7a88', get: '+1 tới 2 máu tối đa, gỗ', may: 'bình máu', loot: [[1, 'hp', 1, 2], [1, 'mat', 2, 3, 1], [.5, 'pot', 1, 1, [0, 0, 1]], [.4, 'gold', 20, 40]] },
+  { name: 'Cây sao', n: 4, cost: 80, lure: 3, col: '#c3a8ff', get: 'một phước lành miễn phí, pha lê', may: 'Kiếm ánh sáng', loot: [[1, 'bless', 1, 1], [1, 'mat', 2, 3, 2], [.3, 'farm', 1, 1, ['saber']], [.3, 'fert']] },
+  { name: 'Cà rốt', n: 1, cost: 10, lure: 0, col: '#ff9a3c', get: '15 tới 30 vàng, sợi lá', may: 'thuốc, vũ khí Cà rốt', loot: [[1, 'gold', 15, 30], [1, 'mat', 1, 2, 0], [.35, 'seed'], [.18, 'farm', 1, 1, ['carrot']], [.15, 'pot', 1, 1, [0, 4]]] },
+  { name: 'Bí ngô', n: 2, cost: 35, lure: 2, col: '#ffb054', get: '+1 giáp tối đa, nhiều sợi lá', may: 'phân bón, Vịt cao su', loot: [[1, 'ar', 1, 1], [1, 'mat', 3, 4, 0], [.7, 'gold', 30, 60], [.35, 'fert'], [.15, 'farm', 1, 1, ['duck']]] },
+  { name: 'Nấm mana', n: 2, cost: 30, lure: 3, col: '#7cc8ff', get: '+20 tới 40 mana tối đa, pha lê', may: 'bình mana', loot: [[1, 'mp', 20, 40], [1, 'mat', 1, 2, 2], [.5, 'pot', 1, 1, [2, 2, 3]], [.5, 'gold', 15, 30]] },
+  { name: 'Cây vũ khí', n: 4, cost: 90, lure: 2, col: '#ff8a5a', get: 'một vũ khí khởi đầu tốt, gỗ', may: 'thêm một vũ khí độc quyền', loot: [[1, 'gun'], [1, 'mat', 3, 4, 1], [.4, 'farm', 1, 1, farmed], [.5, 'gold', 30, 50]] },
+  { name: 'Cây tiền', n: 5, cost: 120, lure: 2, col: '#ffe27a', get: '220 tới 360 vàng, gỗ', may: 'trứng thú cưỡi, phân bón', loot: [[1, 'gold', 220, 360], [1, 'mat', 2, 3, 1], [.5, 'seed'], [.3, 'fert'], [.15, 'ride']] },
+  { name: 'Bầu thuốc', n: 2, cost: 40, lure: 3, col: '#7fe8b0', get: '1 tới 2 lọ thuốc bất kỳ', may: 'pha lê', loot: [[1, 'pot', 1, 2, [0, 0, 1, 2, 2, 3, 4, 5, 6, 7, 8]], [.6, 'mat', 1, 1, 2]] },
+  { name: 'Dưa hấu', n: 3, cost: 55, lure: 2, col: '#ff7a6a', get: '40 tới 70 vàng, sợi lá', may: 'Dưa hấu, Vịt cao su, Súng bắp rang', loot: [[1, 'gold', 40, 70], [1, 'mat', 2, 4, 0], [.5, 'farm', 1, 1, ['melon', 'melon', 'duck', 'corn']]] },
+  { name: 'Cây trứng', n: 4, cost: 110, lure: 1, col: '#ffd9a0', get: 'trứng thú cưỡi hoặc thư gọi bạn đồng hành, gỗ', may: 'pha lê', loot: [[1, 'pal'], [1, 'mat', 1, 2, 1], [.4, 'mat', 1, 2, 2]] },
 ], FERT = [
   { name: 'Phân chuồng', cost: 15, col: '#c89a6a', d: 'cây lớn thêm một lượt ngay', stock: 3 },
   { name: 'Phân vàng', cost: 45, col: '#ffd860', d: 'thu hoạch cây đó được gấp đôi', stock: 1 },
   { name: 'Phân ma thuật', cost: 90, col: '#d69bff', d: 'cây chín ngay lập tức', stock: 1 },
-], CAN = 6, HELP = 20;
+], CAN = 6, HELP = 20, MAT = [{ name: 'Sợi lá', col: '#b8e07a' }, { name: 'Gỗ', col: '#e0b078' }, { name: 'Pha lê', col: '#9fe0ff' }],
+  LAND = [null, { cost: 60, mat: [3, 0, 0] }, { cost: 120, mat: [4, 0, 2] }, { cost: 220, mat: [6, 4, 0] }, { cost: 350, mat: [6, 6, 4] }, { cost: 500, mat: [10, 8, 8] }];   // giá mở từng ô đất, theo thứ tự
+// Lọ thuốc. use(): uống vào, trả về false nếu lúc này uống phí. t: bao nhiêu giây, k: tên bộ đếm trên người. big: lọ to, chọi đau hơn. mat và cost: công thức ở nồi thuốc. Kho lưu số thứ tự nên thêm ở cuối
+const POTION = [
+  { name: 'Bình máu nhỏ', d: 'hồi 3 máu', col: 0xff3a3a, cost: 40, mat: [2, 0, 0], full: 'Máu đang đầy', use: () => thirsty() && (drink(false), true) },
+  { name: 'Bình máu lớn', d: 'hồi đầy máu', col: 0xff2a6a, big: 1, cost: 90, mat: [3, 0, 1], full: 'Máu đang đầy', use: () => thirsty() && (drink(true), true) },
+  { name: 'Bình mana nhỏ', d: 'hồi 70 mana', col: 0x3a8cff, cost: 30, mat: [1, 0, 1], full: 'Mana đang đầy', use: () => sip(70) },
+  { name: 'Bình mana lớn', d: 'hồi đầy mana', col: 0x5a5aff, big: 1, cost: 70, mat: [2, 0, 2], full: 'Mana đang đầy', use: () => sip(999) },
+  { name: 'Bình chạy nhanh', short: 'Chạy nhanh', d: 'chạy nhanh gấp đôi trong 30 giây', col: 0x6fe04a, cost: 45, mat: [2, 0, 0], k: 'bRun', t: 30 },
+  { name: 'Bình hăng máu', short: 'Hăng máu', d: 'chiêu hồi nhanh gấp đôi trong 90 giây', col: 0xc86bff, cost: 60, mat: [2, 0, 1], k: 'bRage', t: 90 },
+  { name: 'Bình nước ớt', short: 'Ớt cay', d: 'mọi đòn đánh đau hơn 30% và gây cháy trong 40 giây', col: 0xff7a1e, cost: 60, mat: [3, 0, 1], k: 'bHot', t: 40 },
+  { name: 'Bình tí hon', short: 'Tí hon', d: 'người bé lại, đạn khó trúng trong 40 giây', col: 0x7fe8e0, cost: 50, mat: [2, 0, 1], k: 'bTiny', t: 40 },
+  { name: 'Bình bong bóng', short: 'Bong bóng', d: 'đỡ trọn 5 đòn kế tiếp', col: 0xffa8e8, cost: 70, mat: [2, 1, 1], use: () => { P.bubble = 5; return true; } },
+];
+/* Bạn đồng hành: đi cùng đúng một lượt chơi, có máu riêng. Bốn con đầu là thú trợ chiến tự tới vườn, bot: gọi bằng thư.
+   shot: bắn từ xa, không có thì đánh sát. Thứ tự được lưu và gửi qua mạng nên thêm ở cuối */
+const ALLY = [
+  { name: 'Thỏ trắng', how: 'ném cà rốt từ xa', hp: 4, speed: 7.2, dmg: 2.6, cd: 1.1, range: 5.5, shot: 'carrot', w: { kb: 2, spin: 16, col: 0xff9a40 }, snd: 'throw' },
+  { name: 'Ong mật', how: 'chích nhanh, làm quái trúng độc', hp: 3, speed: 8.2, dmg: 1.6, cd: .65, fx: 'poison', fly: 1 },
+  { name: 'Heo con', how: 'nhiều máu, húc quái choáng', hp: 7, speed: 6.6, dmg: 4, cd: 1.5, fx: 'stun' },
+  { name: 'Nấm lùn', how: 'phun bào tử làm quái chậm', hp: 4, speed: 6.4, dmg: 2.4, cd: 1, range: 5, shot: 'goo', w: { kb: 1, fx: 'cold', col: 0xff8a90 }, snd: 'hop' },
+  { name: 'Cận vệ', bot: 1, how: 'cầm kiếm đánh sát, trâu nhất', hp: 12, speed: 6.2, dmg: 4.5, cd: .75, rig: 'hero', gun: 'sword', scale: .86 },
+  { name: 'Phù thủy tập sự', bot: 1, how: 'bắn sao tự tìm quái', hp: 7, speed: 6, dmg: 3.2, cd: .75, range: 7, rig: 'wizard', gun: 'wand', scale: .86, shot: 'star', w: { kb: 1.5, home: true, col: 0xffd84a }, snd: 'star' },
+], CREW = 2;
+const have = m => m.every((n, i) => save.mat[i] >= n), list = m => m.map((n, i) => n && `${n} ${MAT[i].name.toLowerCase()}`).filter(Boolean).join(', '), lacks = m => m.map((n, i) => n > save.mat[i] && `${n - save.mat[i]} ${MAT[i].name.toLowerCase()}`).filter(Boolean).join(', '), take = (s, m) => m.forEach((n, i) => { s.mat[i] = Math.max(0, s.mat[i] - n); });
 // Thú cưng: grab là tầm nhặt đồ. Thứ tự gửi qua mạng nên thêm con mới thì thêm ở cuối
 const PETS = {
   slimelet: { name: 'Slime con', how: 'đánh làm quái chậm lại', cost: 150, scale: .62, speed: 6.5, dmg: 3, cd: 1.2, grab: 5, fx: 'cold' },
@@ -476,7 +527,7 @@ const PETS = {
   wolf: { name: 'Sói con', how: 'cắn đau nhất', cost: 260, scale: .62, speed: 7.5, dmg: 6, cd: 1.3, grab: 5 },
   stag: { name: 'Hươu con', how: 'nhặt vàng và mana từ rất xa', cost: 300, scale: .5, speed: 9, dmg: 2.5, cd: 1.3, grab: 11 },
 }, PK = Object.keys(PETS);
-const lockable = () => WK.filter(w => !WEAPONS[w].boss && WEAPONS[w].rar > 2).sort((a, b) => WEAPONS[a].rar - WEAPONS[b].rar), forged = () => save.forge.filter(w => WEAPONS[w] && !WEAPONS[w].boss && WEAPONS[w].rar > 2);
+const lockable = () => WK.filter(w => common(w) && WEAPONS[w].rar > 2).sort((a, b) => WEAPONS[a].rar - WEAPONS[b].rar), forged = () => save.forge.filter(w => WEAPONS[w] && common(w) && WEAPONS[w].rar > 2);
 const lift = u => L.lift ? L.lift(u.x, u.z) : 0, poor = n => { sfx('empty'); num(P.x, P.z, `Thiếu ${n - bank()} vàng`, '#ffb0a0'); };
 const signs = {};
 function sign(text, y, h = .5) {
@@ -487,7 +538,7 @@ function sign(text, y, h = .5) {
 function stall(kind, x, z, o, tip, act, more) { const t = { kind, x, z, o, tip, act, ...more }; o.position.set(x, lift(t), z); scene.add(o); things.push(t); L.walls.add(idx(Math.round(x), Math.round(z))); return t; }
 function buildHall() {
   const { cx, cz } = L.rooms[0];
-  const g = prop.gacha(); g.add(sign('Máy quay thưởng', 2.75)); stall('gacha', cx - 10, cz - 1, g, () => save.prep.gun ? `Quay lại lấy món khác thay ${WEAPONS[save.prep.gun]?.name ?? 'món cũ'} · ${GACHA} vàng` : `Quay lấy vũ khí khởi đầu · ${GACHA} vàng`, spin, { anim(t, dt) {
+  const g = prop.gacha(); g.add(sign('Máy quay thưởng', 2.75)); stall('gacha', cx - 10, cz - 1, g, () => save.prep.gun ? `Quay lại · ${WEAPONS[save.prep.gun]?.name ?? 'món cũ'} được cất vào rương ở vườn · ${GACHA} vàng` : `Quay lấy vũ khí khởi đầu · ${GACHA} vàng`, spin, { anim(t, dt) {
     if (t.busy > 0) { t.busy -= dt; g.crank.rotation.z -= dt * 14; g.balls.rotation.y += dt * 11; g.balls.position.y = 1.62 + Math.abs(Math.sin(time * 22)) * .07; g.position.x = t.x + Math.sin(time * 60) * .025; if (t.busy <= 0) { g.position.x = t.x; won(t); } } else g.balls.rotation.y += dt * .25; } });
   const w = prop.spring(); w.add(sign('Máy nước', 2.55)); stall('spring', cx - 10, cz + 3, w, () => save.prep.buff >= 0 ? `Đã uống ${BUFFS[save.prep.buff]?.[0]}, dùng cho lượt tới` : `Mua một phước lành · ${save.free ? 'miễn phí' : BLESS + ' vàng'}`, () => save.prep.buff >= 0 ? sfx('empty') : openShop('spring'), { anim(t, dt) { w.water.rotation.y += dt * .6; if (Math.random() < dt * 16) spark(t.x + rnd(-.12, .12), 1.55, t.z + rnd(-.12, .12), 0x9fe4ff, 1, 1.1, .07, 1.6, .6); } });
   const f = prop.forge(); f.add(sign('Lò rèn', 2.6)); stall('forge', cx + 10, cz - 1, f, () => 'Rèn vũ khí mới cho rương', () => openShop('forge'), { anim(t, dt) { if (Math.random() < dt * 24) fx.flame(t.x + rnd(-.22, .22), .85, t.z + .12, .5); if (Math.random() < dt * 4) spark(t.x, .95, t.z + .2, 0xffb040, 2, 1.4, .06, 3, .6); f.hot.color.setRGB(1, .36 + Math.sin(time * 7) * .08, .1); } }); L.walls.add(idx(cx + 11, cz - 1));
@@ -503,28 +554,31 @@ function roster() {
   const { cx, cz } = L.rooms[0]; for (const t of things.filter(t => t.kind === 'cls')) { scene.remove(t.o); things.splice(things.indexOf(t), 1); }
   CLASS.map((c, i) => i).filter(i => i !== P.cls).forEach((i, n) => { const m = makeUnit(CLASS[i].kind, null, 1), x = cx + [-6, -3, 3, 6][n], z = cz - 7, u = { model: m, hero: true, x, z, vx: 0, vz: 0, aim: 0, id: 0 }; equip(m, CLASS[i].p.guns[0]); const s = sign(CLASS[i].name, 2.25, .4); m.root.add(s); stall('cls', x, z, m.root, () => `Chơi ${CLASS[i].name} · ${CLASS[i].skill}: ${CLASS[i].text.split('. ')[0]}`, () => coop && phase !== 'wait' ? sfx('empty') : (choose(i), sfx('ready')), { u, anim(t, dt) { poseUnit(u, dt); m.root.position.y += lift(t); } }); });
 }
+// Cất món đang chọn cho lượt tới: bình về chỗ thuốc, vũ khí về rương
+function stash(s, id) { const k = WEAPONS[id]?.fill; if (k >= 0) s.pot[k]++; else if (s.arms.length < 12) s.arms.push(id); else return false; return true; }
 function spin(t) {
-  if (t.busy > 0) return; const old = save.prep.gun, can = WK.filter(w => { const k = WEAPONS[w].rar; return !WEAPONS[w].boss && k > 0 && (k < 3 || save.forge.includes(w)) && w !== old && !P.guns.includes(w); }), id = pickBy(can, w => [0, 5, 3, 1.6, 1, .6, .4][WEAPONS[w].rar]);
-  if (!pay(GACHA, s => { s.prep.gun = id; })) return poor(GACHA); t.busy = 1.1; sfx('coin'); sfx('fuse');
+  if (t.busy > 0) return; const old = save.prep.gun, can = WK.filter(w => { const k = WEAPONS[w].rar; return common(w) && k > 0 && (k < 3 || save.forge.includes(w)) && w !== old && !P.guns.includes(w); }), id = pickBy(can, w => [0, 5, 3, 1.6, 1, .6, .4][WEAPONS[w].rar]);
+  if (!pay(GACHA, s => { if (s.prep.gun) stash(s, s.prep.gun); s.prep.gun = id; })) return poor(GACHA); t.busy = 1.1; sfx('coin'); sfx('fuse');
 }
 function won(t) { const id = save.prep.gun, w = WEAPONS[id]; if (!w) return; gear(); const c = new THREE.Color(RAR[w.rar][1]).getHex(); sfx('get'); sfx('chest'); fx.ray(t.x, t.z + .6, c, 2, 1.2); fx.star(t.x, 1, t.z + .6, c, 2.6, .25); ring(P.x, P.z, c, 2, .5); spark(t.x, 1, t.z + .5, c, 18, 4, .13, 4); say(`${w.name} · ${RAR[w.rar][0]}`); hudSlow(); }
 // Vũ khí quay được thay món cùng loại: cận chiến thay cận chiến, bắn xa thay bắn xa
 function gear() {
-  const g = save.prep.gun, own = CLASS[P.cls].p.guns; if (!WEAPONS[g] || P.guns.includes(g)) return; if (P.gift !== undefined) P.guns[P.gift] = own[P.gift];
+  const g = save.prep.gun, own = CLASS[P.cls].p.guns; if (!g && P.gift !== undefined && !L?.floor) { P.guns[P.gift] = own[P.gift]; P.gift = undefined; hold(); return; } if (!WEAPONS[g] || P.guns.includes(g)) return; if (P.gift !== undefined) P.guns[P.gift] = own[P.gift];
   let i = P.guns.findIndex(x => x !== 'dark' && !!WEAPONS[x].melee === !!WEAPONS[g].melee); if (i < 0) i = P.guns[0] === 'dark' ? 1 : 0; P.guns[i] = g; P.gift = i; P.cur = i; hold();
 }
 // Vào hầm: dùng hết những gì đã mua cho lượt này
 function useUp() {
-  const { gun, buff, hp, ar, mp } = save.prep; if (!gun && buff < 0 && !hp && !ar && !mp) return; gear(); const b = BUFFS[buff]; if (b) b[2](P); P.maxHp += hp; P.hp = P.maxHp; P.maxAr += ar; P.ar = P.maxAr; P.maxMp += mp; P.mp = P.maxMp; if (b || hp || ar || mp) num(P.x, P.z, [b?.[0], hp && `+${hp} máu`, ar && `+${ar} giáp`, mp && `+${mp} mana`].filter(Boolean).join(', '), '#f7dc97', true); edit(s => { s.prep = { gun: '', buff: -1, hp: 0, ar: 0, mp: 0 }; }); hudSlow();
+  if (P.used) return; P.used = true; setCrew(); const { gun, buff, hp, ar, mp, ride, crew } = save.prep; if (!gun && buff < 0 && !hp && !ar && !mp && !ride && !crew.length) return; gear(); const b = BUFFS[buff]; if (b) b[2](P); P.maxHp += hp; P.hp = P.maxHp; P.maxAr += ar; P.ar = P.maxAr; P.maxMp += mp; P.mp = P.maxMp; if (b || hp || ar || mp) num(P.x, P.z, [b?.[0], hp && `+${hp} máu`, ar && `+${ar} giáp`, mp && `+${mp} mana`].filter(Boolean).join(', '), '#f7dc97', true); edit(s => { s.prep = noPrep(); }); if (ride) mountUp(placeMount(MK[ride - 1], P.x, P.z)); hudSlow();
 }
 // Xong một lượt thì cây trong vườn lớn thêm. Vào rồi ra ngay thì không tính
-function finishRun() { flush(); if (!L?.floor || P.counted || kills < 8) return; P.counted = true; edit(s => { for (const p of s.plots) if (p && p.n) { p.n = Math.max(0, p.n - (p.w ? 2 : 1)); p.w = 0; } s.stock = FERT.map(F => F.stock); }); }
+let lured = '';                                       // tên con thú vừa ghé vườn, nhắc ở bảng kết thúc
+function finishRun() { flush(); if (!L?.floor || P.counted || kills < 8) return; P.counted = true; lured = ''; edit(s => { for (const p of s.plots) if (p) { if (s.guest.length < 3 && Math.random() < .35) { const k = PLANT[p.k].lure; s.guest.push(k); lured = ALLY[k].name; } if (p.n) { p.n = Math.max(0, p.n - (p.w ? 2 : 1)); p.w = 0; } } s.stock = FERT.map(F => F.stock); }); }
 /* Vườn: trồng, tưới, bón phân, thu hoạch */
 const waters = p => p.n ? `còn ${p.n} lượt` : 'đã chín', stage = p => !p.n ? 2 : p.n >= PLANT[p.k].n ? 0 : 1, seeds = () => save.sack.reduce((a, n) => a + n, 0);
-const plotTip = i => { const p = save.plots[i], D = p && PLANT[p.k]; return !p ? seeds() ? `Trồng cây · còn ${seeds()} hạt` : 'Luống trống · mua hạt ở kho hạt giống' : !p.n ? `Thu hoạch ${D.name}${p.g ? ' gấp đôi' : ''}` : !p.w && save.can ? `Tưới ${D.name} · ${waters(p)}, tưới thì lớn nhanh gấp đôi` : `Bón phân cho ${D.name} · ${waters(p)}${p.w ? ', đã tưới' : ', bình hết nước'}`; };
+const plotTip = i => { const p = save.plots[i], D = p && PLANT[p.k], G = LAND[i]; return i >= save.open ? i > save.open ? 'Đất hoang · mở ô bên cạnh trước' : `Khai hoang ô này · ${G.cost} vàng, ${list(G.mat)}` : !p ? seeds() ? `Trồng cây · còn ${seeds()} hạt` : 'Luống trống · mua hạt ở kho hạt giống' : !p.n ? `Thu hoạch ${D.name}${p.g ? ' gấp đôi' : ''}` : !p.w && save.can ? `Tưới ${D.name} · ${waters(p)}, tưới thì lớn nhanh gấp đôi` : `Bón phân cho ${D.name} · ${waters(p)}${p.w ? ', đã tưới' : ', bình hết nước'}`; };
 function drawPlot(t, st) {
-  const p = save.plots[t.i]; t.o.clear(); t.o.add(prop.bed(!!p?.w && p.n > 0)); t.pl = null; if (!p) return; const g = t.pl = new THREE.Group(), s = st ?? stage(p); g.position.y = .14; t.o.add(g);
-  const spots = p.k === 1 || p.k === 2 || p.k > 5 ? [[0, 0]] : p.k === 4 ? [[-.5, .08], [.45, -.12]] : [[-.66, -.32], [0, -.36], [.66, -.32], [-.66, .32], [0, .3], [.66, .32]];
+  const p = save.plots[t.i]; t.o.clear(); t.pl = null; if (t.i >= save.open) { const next = t.i === save.open; t.o.add(prop.waste(next)); if (next) t.o.add(sign('Khai hoang', 1.5, .4)); return; } t.o.add(prop.bed(!!p?.w && p.n > 0)); if (!p) return; const g = t.pl = new THREE.Group(), s = st ?? stage(p); g.position.y = .14; t.o.add(g);
+  const spots = p.k === 1 || p.k === 2 || p.k > 5 && p.k !== 9 ? [[0, 0]] : p.k === 4 || p.k === 9 ? [[-.5, .08], [.45, -.12]] : [[-.66, -.32], [0, -.36], [.66, -.32], [-.66, .32], [0, .3], [.66, .32]];
   for (const [x, z] of spots) { const o = prop.crop(p.k, s); o.position.set(x, 0, z); o.rotation.y = p.k === 0 ? rnd(-.2, .2) : rnd(-.5, .5); g.add(o); } if (p.g) { const o = prop.sparkbag(); o.position.set(.95, .02, .7); t.o.add(o); }
 }
 const wetPlot = t => { for (let i = 0; i < 26; i++) spark(t.x + rnd(-.9, .9), rnd(.7, 1.3), t.z + rnd(-.6, .6), 0x7fd4ff, 1, .4, .07, 0, .6); };
@@ -534,7 +588,7 @@ function plotAnim(t, dt) {
   else if (!p.n && Math.random() < dt * 5) fx.star(t.x + rnd(-.8, .8), rnd(.5, 1.3), t.z + rnd(-.5, .5), 0xfff0a0, .35, .3);
 }
 function tend(t, i) {
-  const p = save.plots[i]; if (t.magic > 0) return;
+  const p = save.plots[i]; if (t.magic > 0) return; if (i >= save.open) return i === save.open ? openShop('land', t) : (sfx('empty'), num(P.x, P.z, 'Mở ô bên cạnh trước', '#d8e8a0'));
   if (!p) return seeds() ? openShop('plant', t) : (sfx('empty'), num(P.x, P.z, 'Chưa có hạt giống', '#d8e8a0')); if (!p.n) return harvest(t, i);
   if (!p.w && save.can) { edit(s => { const q = s.plots[i]; if (q && !q.w && s.can) { q.w = 1; s.can--; } }); wetPlot(t); drawPlot(t); t.pop = .6; sfx('mana'); return num(t.x, t.z, `Đã tưới · bình còn ${save.can}`, '#9fe4ff'); }
   openShop('care', t);
@@ -544,32 +598,49 @@ function harvest(t, i) {
   const p = save.plots[i], k = p.g ? 2 : 1, got = []; flush();
   edit(s => {
     if (!s.plots[i] || s.plots[i].n) return; s.plots[i] = null;
-    for (const [c, kind, lo, hi] of PLANT[p.k].loot) {
-      if (Math.random() > c * k) continue; const v = kind === 'gun' || kind === 'seed' || kind === 'fert' ? 1 : Math.round(rnd(lo, hi)) * k, q = s.prep;
+    const arm = id => { if (!s.prep.gun) s.prep.gun = id; else if (s.arms.length < 12) s.arms.push(id); else { s.gold += 50; return got.push(['coin', 'Rương đầy · +50 vàng', '#ffd860', 6]); } got.push(['gun', WEAPONS[id].name, RAR[WEAPONS[id].rar][1], 1, id]); };
+    for (const [c, kind, lo = 1, hi = 1, of] of PLANT[p.k].loot) {
+      if (Math.random() > c * k) continue; const v = Math.round(rnd(lo, hi)) * k, q = s.prep;
       if (kind === 'gold') { s.gold += v; got.push(['coin', `+${v} vàng`, '#ffd860', Math.min(16, 4 + v / 14 | 0)]); }
+      else if (kind === 'mat') { s.mat[of] += v; got.push(['m' + of, `+${v} ${MAT[of].name}`, MAT[of].col, Math.min(4, v)]); }
       else if (kind === 'hp') { q.hp = Math.min(4, q.hp + v); got.push(['heart', `Lượt tới +${q.hp} máu tối đa`, '#ff9aa4']); }
       else if (kind === 'ar') { q.ar = Math.min(3, q.ar + v); got.push(['shield', `Lượt tới +${q.ar} giáp tối đa`, '#d6deea']); }
       else if (kind === 'mp') { q.mp = Math.min(80, q.mp + v); got.push(['drop', `Lượt tới +${q.mp} mana tối đa`, '#8fd0ff']); }
       else if (kind === 'bless') { s.free += v; got.push(['star', `${v} phước lành miễn phí ở máy nước`, '#d9c4ff']); }
-      else if (kind === 'seed') { const n = pickBy([0, 1, 3, 4, 5], a => 60 / PLANT[a].cost); s.sack[n]++; got.push(['seed', `Hạt ${PLANT[n].name}`, '#b8f07a']); }
+      else if (kind === 'seed') { const n = pickBy([0, 1, 3, 4, 5, 8, 9], a => 60 / PLANT[a].cost); s.sack[n]++; got.push(['seed', `Hạt ${PLANT[n].name}`, '#b8f07a']); }
       else if (kind === 'fert') { const n = pickBy([0, 1, 2], a => [6, 3, 2][a]); s.fert[n]++; got.push(['bag' + n, FERT[n].name, FERT[n].col]); }
-      else if (q.gun) { s.gold += 50; got.push(['coin', '+50 vàng', '#ffd860', 6]); }   // đã có vũ khí khởi đầu rồi thì đổi thành vàng
-      else { q.gun = lo ?? pickBy(WK.filter(w => { const W = WEAPONS[w]; return !W.boss && (W.rar === 2 || W.rar > 2 && s.forge.includes(w)) && !P.guns.includes(w); }), w => WEAPONS[w].rar > 2 ? 2 : 1); got.push(['gun', WEAPONS[q.gun].name, RAR[WEAPONS[q.gun].rar][1], 1, q.gun]); }
+      else if (kind === 'pot') for (let i = 0; i < v; i++) { const n = pick(of); s.pot[n]++; got.push(['lo' + n, POTION[n].name, hex(POTION[n].col)]); }
+      else if (kind === 'ride' || kind === 'pal' && Math.random() < .5) { const n = Math.floor(rnd(0, MK.length)); s.eggs[n]++; got.push(['egg' + n, `Trứng ${MOUNTS[MK[n]].name}`, '#ffd9a0']); }
+      else if (kind === 'pal') { const n = pick([4, 5]); s.team[n]++; got.push(['letter', `Thư gọi ${ALLY[n].name}`, '#ffe6a0']); }
+      else if (kind === 'farm') arm(pick(of));
+      else arm(pickBy(WK.filter(w => { const W = WEAPONS[w]; return common(w) && (W.rar === 2 || W.rar > 2 && s.forge.includes(w)) && !P.guns.includes(w); }), w => WEAPONS[w].rar > 2 ? 2 : 1));
     }
   });
   sfx('clear'); sfx('get'); ring(t.x, t.z, 0xffe08a, 2.2, .5); fx.dust(t.x, t.z, 6, .8); spark(t.x, .6, t.z, 0x8fd05a, 18, 4, .13, 4); drawPlot(t);
-  got.forEach(([shape, label, col, n = 1, id], j) => { for (let c = 0; c < n; c++) { const o = shape === 'gun' ? makeWeapon(id) : shape === 'coin' ? model('coin').children[0] : prop.loot(shape), a = rnd(0, TAU), v = rnd(1.4, 3.2); if (shape === 'gun') o.scale.setScalar(.8); scene.add(o); pickups.push({ kind: 'loot', x: t.x, z: t.z, y: .5, r: .15, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: rnd(4, 6), o, t: -.25 - j * .55 - c * .03, coin: shape === 'coin', label: c ? '' : label, col }); } }); if (got.some(x => x[0] === 'gun')) gear(); hudSlow();
+  got.forEach(([shape, label, col, n = 1, id], j) => { for (let c = 0; c < n; c++) { const o = shape === 'gun' ? makeWeapon(id) : shape === 'coin' ? model('coin').children[0] : shape.startsWith('lo') ? prop.vial(POTION[+shape.slice(2)].col, POTION[+shape.slice(2)].big) : prop.loot(shape), a = rnd(0, TAU), v = rnd(1.4, 3.2); if (shape === 'gun') o.scale.setScalar(.8); scene.add(o); pickups.push({ kind: 'loot', x: t.x, z: t.z, y: .5, r: .15, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: rnd(4, 6), o, t: -.25 - j * .55 - c * .03, coin: shape === 'coin', label: c ? '' : label, col }); } }); if (got.some(x => x[0] === 'gun')) gear(); hudSlow();
 }
 function buildGarden() {
   const { cx, cz } = L.rooms[1], T = []; [[-6, -3], [-3, -3], [0, -3], [-6, 3], [-3, 3], [0, 3]].forEach(([x, z], i) => { const t = stall('plot', cx + x, cz + z, new THREE.Group(), () => plotTip(i), t => tend(t, i), { i, anim: plotAnim }); T.push(t); drawPlot(t); });
   const s = prop.shed(); s.add(sign('Kho hạt giống', 3.1)); stall('shed', cx + 6, cz - 5, s, () => `Kho hạt giống · đang có ${seeds()} hạt`, () => openShop('shed')); for (const x of [5, 7]) for (const z of [-6, -5]) L.walls.add(idx(cx + x, cz + z));
   const w = prop.well(); w.add(sign('Giếng', 2.5, .42)); stall('well', cx + 6, cz + 4, w, () => save.can < CAN ? `Múc nước · bình còn ${save.can}/${CAN}` : 'Bình nước đang đầy', t => { if (save.can >= CAN) return sfx('empty'); edit(s => { s.can = CAN; }); t.busy = 1; sfx('mana'); num(P.x, P.z, 'Đầy bình nước', '#9fe4ff', true); }, { anim(t, dt) { if (t.busy > 0) { t.busy -= dt; w.bucket.position.y = 1.05 - Math.sin(Math.max(0, t.busy) * Math.PI) * .75; if (Math.random() < dt * 30) spark(t.x + rnd(-.3, .3), .8, t.z + rnd(-.3, .3), 0x7fd4ff, 1, 1.2, .08, 2, .5); } } });
-  farmer(cx, cz, T); zoo(cx, cz);
+  const b = prop.box(); b.add(sign('Rương vật phẩm', 1.75, .42)); stall('box', cx + 3, cz - 3, b, () => { const n = stored(); return n ? `Rương vật phẩm · đang cất ${n} món` : 'Rương vật phẩm · còn trống'; }, () => openShop('box'), { anim(t, dt) { const near = dist(t, P) < 1.9 ? 1 : 0; b.lid.rotation.x += (-1.1 * near - b.lid.rotation.x) * Math.min(1, dt * 7); } });
+  const c = prop.cauldron(); c.add(sign('Nồi thuốc', 1.95, .42)); stall('brew', cx + 3, cz + 3, c, () => 'Nấu thuốc từ nguyên liệu', () => openShop('brew'), { anim(t, dt) { c.brew.material.color.setHSL((time * .06) % 1, .75, .62); if (Math.random() < dt * 9) spark(t.x + rnd(-.3, .3), 1.05, t.z + rnd(-.25, .25), c.brew.material.color.getHex(), 1, .3, .09, 3, .7); if (Math.random() < dt * 1.5) fx.smoke(t.x, t.z, 1, .5, 0xbfe8c8, .3, 1.1); } });
+  farmer(cx, cz, T); zoo(cx, cz); drawGuests(); setCrew();
 }
+const stored = () => save.pot.reduce((a, n) => a + n, 0) + save.arms.length + save.eggs.reduce((a, n) => a + n, 0) + save.team.reduce((a, n) => a + n, 0);
+// Thú trợ chiến ghé vườn: đứng chơi giữa lối đi, lại gần mời thì đi theo
+function drawGuests() {
+  for (const t of things.filter(t => t.kind === 'guest')) { scene.remove(t.o); things.splice(things.indexOf(t), 1); } const { cx, cz } = L.rooms[1];
+  save.guest.forEach((k, i) => { const o = prop.critter(k), x = cx + [-4.5, -1.5, 1.7][i], z = cz + [-.5, .5, -.4][i], q = { model: { root: o }, k, x, z, hx: x, hz: z, vx: 0, vz: 0, aim: rnd(-.6, .6), swing: 0, t: rnd(.5, 2) }; o.scale.setScalar(1.15); o.add(sign(ALLY[k].name, 1.3, .32)); scene.add(o);
+    things.push({ kind: 'guest', x, z, o, q, k, tip: () => save.prep.crew.length < CREW ? `Mời ${ALLY[k].name} đi cùng lượt tới · ${ALLY[k].how}` : `${ALLY[k].name} · đã đủ ${CREW} bạn đồng hành`, act: () => invite(i), anim(t, dt) {
+      const near = dist(P, q) < 2.2; if ((q.t -= dt) <= 0) { q.t = rnd(1, 2.6); const a = rnd(0, TAU); q.go = !near && Math.random() < .6 && { x: q.hx + Math.sin(a) * .8, z: q.hz + Math.cos(a) * .4 }; } if (near) { q.go = null; q.aim += wrap(ang(q, P) - q.aim) * Math.min(1, dt * 8); if (Math.random() < dt * 1.2) fx.add({ x: q.x, y: 1.1, z: q.z, vy: 1, c: 0xff7a9a, s0: .3, s1: .1, life: .6 }); } const d = q.go ? dist(q, q.go) : 0, v = d > .08 ? 1.5 : 0, a = v ? ang(q, q.go) : 0; if (v) q.aim += wrap(a - q.aim) * Math.min(1, dt * 9); q.vx = Math.sin(a) * v; q.vz = Math.cos(a) * v; q.x += q.vx * dt; q.z += q.vz * dt; t.x = q.x; t.z = q.z; poseCritter(q, dt); } }); });
+}
+function invite(i) { let k = -1; edit(s => { if (s.prep.crew.length < CREW && i < s.guest.length) { k = s.guest.splice(i, 1)[0]; s.prep.crew.push(k); } }); if (k < 0) return sfx('empty'); sfx('ready'); sfx('get'); say(`${ALLY[k].name} đi cùng bạn`); drawGuests(); setCrew(); }
+const hex = c => '#' + c.toString(16).padStart(6, '0');
 // Bác nông dân đi quanh vườn, tới luống nào thì cuốc và tưới luống đó. Lại gần thì bác dừng tay để nói chuyện
 function farmer(cx, cz, T) {
   const m = makeUnit('farmer', null, 1), u = { model: m, hero: true, x: cx + 4, z: cz, vx: 0, vz: 0, aim: 0, id: 0, melee: true, swing: 0, swingMax: .45 }; m.hand.add(prop.hoe()); m.gun = 'hoe'; m.root.add(sign('Bác nông dân', 2.35, .4)); scene.add(m.root); let way = [], wait = 1, job = null, hi = 0;
-  const go = () => { job = Math.random() < .75 ? pick(T) : null; const x = job ? job.x : cx + pick([4, 6]), z = job ? job.z - Math.sign(job.z - cz) * 1.35 : cz + rnd(-1, 1); way = [[u.x, cz], [x, cz], [x, z]]; };
+  const go = () => { job = Math.random() < .75 ? pick(T.slice(0, save.open)) : null; const x = job ? job.x : cx + pick([4, 6]), z = job ? job.z - Math.sign(job.z - cz) * 1.35 : cz + rnd(-1, 1); way = [[u.x, cz], [x, cz], [x, z]]; };
   things.push({ kind: 'farmer', x: u.x, z: u.z, o: m.root, u, tip: () => 'Nói chuyện với bác nông dân · mua phân bón', act: () => openShop('farmer'), anim(t, dt) {
     hi -= dt; const near = dist(P, u) < 2 && state === 'play'; let v = 0; if (near) { u.aim += wrap(ang(u, P) - u.aim) * Math.min(1, dt * 8); if (hi <= 0) num(u.x, u.z, pick(['Chào cháu!', 'Nhớ tưới cây nhé!', 'Đất tốt lắm!', 'Vào hầm cẩn thận!']), '#e8f7b8'); hi = 6; }
     else if (way.length) { const [x, z] = way[0], d = Math.hypot(x - u.x, z - u.z); if (d < .08) { way.shift(); if (!way.length) wait = job ? 3.2 : 1.5; } else { const a = Math.atan2(x - u.x, z - u.z); v = Math.min(1.9, d / dt); u.vx = Math.sin(a) * v; u.vz = Math.cos(a) * v; u.aim += wrap(a - u.aim) * Math.min(1, dt * 9); } }
@@ -592,20 +663,32 @@ function adopt(k) {
   const D = PETS[k]; if (!save.pets.includes(k)) { if (!pay(D.cost, s => { s.pets.push(k); s.pet = k; })) return poor(D.cost); sfx('clear'); say(`${D.name} đi theo bạn`); } else edit(s => { s.pet = s.pet === k ? '' : k; }); sfx('get'); fx.dust(P.x, P.z, 5, .7);
 }
 /* Bảng chọn dùng chung cho lò rèn, máy nước và vườn */
-let shopOn = null, blessing = null;
+let shopOn = null, blessing = null; const MATS = () => save.mat.map((n, i) => `${n} ${MAT[i].name.toLowerCase()}`).join(', '), cap = s => s[0].toUpperCase() + s.slice(1);
 const SHOP = {
   spring: () => { blessing ??= BUFFS.map((_, i) => i).sort(() => Math.random() - .5).slice(0, 3); return { t: 'Máy nước', p: 'Chọn một phước lành cho lượt chơi tới.', rows: blessing.map(i => ({ n: BUFFS[i][0], d: BUFFS[i][1], c: save.free ? 0 : BLESS, go() { const free = save.free > 0; if (pay(free ? 0 : BLESS, s => { s.prep.buff = i; if (free) s.free--; })) { sfx('heal'); num(P.x, P.z, BUFFS[i][0], '#9fe4ff', true); ring(P.x, P.z, 0x9fe4ff, 2, .5); closeShop(); } } })) }; },
   forge: () => ({ t: 'Lò rèn', p: `Rèn xong thì vũ khí có thể rơi thẳng từ rương và máy quay, ở mọi lượt sau. Đã rèn ${forged().length}/${lockable().length}.`, rows: lockable().map(w => { const W = WEAPONS[w], has = save.forge.includes(w); return { n: W.name, d: `${RAR[W.rar][0]}${W.how ? ', ' + W.how : W.fx ? ', ' + FXN[W.fx] : ''}`, col: RAR[W.rar][1], img: icons[w], c: FORGE[W.rar], done: has && 'Đã rèn', go() { if (pay(FORGE[W.rar], s => { if (!s.forge.includes(w)) s.forge.push(w); })) { sfx('metal'); sfx('get'); drawShop(); } } }; }) }),
-  plant: () => ({ t: 'Trồng cây', p: 'Chọn hạt để gieo xuống luống này.', rows: PLANT.flatMap((D, k) => save.sack[k] ? [{ n: `${D.name} · còn ${save.sack[k]}`, d: `Chín sau ${D.n} lượt chơi. Cho ${D.get}`, col: D.col, img: icons['cay' + k], label: 'Gieo hạt', c: 0, go() { const t = shopOn.t; edit(s => { if (s.sack[k] && !s.plots[t.i]) { s.sack[k]--; s.plots[t.i] = { k, n: D.n, w: 0, g: 0 }; } }); sfx('get'); fx.dust(t.x, t.z, 6, .7); drawPlot(t); t.pop = 1; closeShop(); } }] : []) }),
-  care: () => { const i = shopOn.t.i, p = save.plots[i], D = PLANT[p.k]; return { t: D.name, p: `${waters(p)[0].toUpperCase()}${waters(p).slice(1)} nữa là chín. ${p.w ? 'Đã tưới, lượt tới lớn gấp đôi.' : 'Bình hết nước, ra giếng múc thêm.'} Chọn phân để bón.`, rows: FERT.map((F, f) => ({ n: `${F.name} · còn ${save.fert[f]}`, d: F.d[0].toUpperCase() + F.d.slice(1), col: F.col, img: icons['phan' + f], label: 'Bón', done: !save.fert[f] ? 'Mua ở bác nông dân' : f === 1 && p.g && 'Đã bón', c: 0, go() { feed(shopOn.t, f); } })) }; },
-  shed: () => ({ t: 'Kho hạt giống', p: 'Cây chỉ lớn khi bạn chơi xong một lượt và hạ từ 8 quái. Trùm cũng rơi hạt giống.', rows: PLANT.map((D, k) => ({ n: `${D.name} · có ${save.sack[k]}`, d: `Chín sau ${D.n} lượt. Cho ${D.get}`, col: D.col, img: icons['cay' + k], c: D.cost, go() { if (pay(D.cost, s => { s.sack[k]++; })) { sfx('get'); drawShop(); } } })) }),
+  plant: () => ({ t: 'Trồng cây', p: 'Chọn hạt để gieo xuống luống này.', rows: PLANT.flatMap((D, k) => save.sack[k] ? [{ n: `${D.name} · còn ${save.sack[k]}`, d: `Chín sau ${D.n} lượt chơi. Cho ${D.get}. Có khi ra ${D.may}`, col: D.col, img: icons['cay' + k], label: 'Gieo hạt', c: 0, go() { const t = shopOn.t; edit(s => { if (s.sack[k] && !s.plots[t.i]) { s.sack[k]--; s.plots[t.i] = { k, n: D.n, w: 0, g: 0 }; } }); sfx('get'); fx.dust(t.x, t.z, 6, .7); drawPlot(t); t.pop = 1; closeShop(); } }] : []) }),
+  care: () => { const i = shopOn.t.i, p = save.plots[i], D = PLANT[p.k]; return { t: D.name, p: `${waters(p)[0].toUpperCase()}${waters(p).slice(1)} nữa là chín. ${p.w ? 'Đã tưới, lượt tới lớn gấp đôi.' : 'Bình hết nước, ra giếng múc thêm.'} Chọn phân để bón.`, rows: [...FERT.map((F, f) => ({ n: `${F.name} · còn ${save.fert[f]}`, d: F.d[0].toUpperCase() + F.d.slice(1), col: F.col, img: icons['phan' + f], label: 'Bón', done: !save.fert[f] ? 'Mua ở bác nông dân' : f === 1 && p.g && 'Đã bón', c: 0, go() { feed(shopOn.t, f); } })), { n: 'Xẻng', d: 'Đào cây lên để trồng cây khác, lấy lại hạt', col: '#e0b078', img: icons.xeng, label: 'Đào lên', c: 0, go() { const t = shopOn.t; edit(s => { const q = s.plots[t.i]; if (q) { s.sack[q.k]++; s.plots[t.i] = null; } }); closeShop(); drawPlot(t); sfx('wood'); fx.dust(t.x, t.z, 8, .9); num(t.x, t.z, 'Lấy lại hạt ' + D.name, '#b8f07a', true); } }] }; },
+  land: () => { const t = shopOn.t, G = LAND[t.i]; return { t: 'Khai hoang', p: `Dọn cỏ và đá để có thêm một luống. Nguyên liệu lấy từ cây bạn trồng: ${MATS()}.`, rows: [{ n: `Ô đất thứ ${t.i + 1}`, d: `Cần ${G.cost} vàng, ${list(G.mat)}`, col: '#b8f07a', img: icons.xeng, c: G.cost, done: !have(G.mat) && `Còn thiếu ${lacks(G.mat)}`, go() { if (t.i !== save.open || !have(G.mat) || !pay(G.cost, s => { take(s, G.mat); s.open = t.i + 1; })) return; closeShop(); for (const o of things) if (o.kind === 'plot') drawPlot(o); sfx('slam'); sfx('clear'); fx.dust(t.x, t.z, 14, 1.2); spark(t.x, .4, t.z, 0x8a7a5a, 22, 5, .16, 5); ring(t.x, t.z, 0xffe08a, 2.2, .5); say('Đã mở một ô đất mới'); } }] }; },
+  brew: () => ({ t: 'Nồi thuốc', p: `Nấu xong thuốc nằm trong rương. Bình là vũ khí, mang vào trận chiếm một ô. Bạn có ${MATS()}.`, rows: POTION.map((B, k) => ({ n: `${B.name} · có ${save.pot[k]}`, d: `${cap(B.d)}. Cần ${list(B.mat)}`, col: hex(B.col), img: icons['lo' + k], c: B.cost, done: !have(B.mat) && `Thiếu ${lacks(B.mat)}`, go() { if (have(B.mat) && pay(B.cost, s => { take(s, B.mat); s.pot[k]++; })) { sfx('heal'); sfx('get'); drawShop(); } } })) }),
+  box: () => {
+    const S = save, q = S.prep, row = [], redo = f => () => { edit(f); sfx('swap'); setCrew(); drawGuests(); gear(); hudSlow(); drawShop(); }, back = (s, k) => { if (ALLY[k].bot) s.team[k]++; else if (s.guest.length < 3) s.guest.push(k); };
+    if (q.gun) row.push({ n: WEAPONS[q.gun]?.name ?? q.gun, d: 'Vũ khí cầm vào lượt tới', col: RAR[WEAPONS[q.gun]?.rar ?? 0][1], img: icons[q.gun], on: 1, label: 'Đang cầm · bấm để cất', c: 0, go: redo(s => { if (stash(s, s.prep.gun)) s.prep.gun = ''; }) });
+    S.arms.forEach((w, i) => { const W = WEAPONS[w]; if (W) row.push({ n: W.name, d: `${RAR[W.rar][0]}${W.how ? ', ' + W.how : ''}`, col: RAR[W.rar][1], img: icons[w], label: 'Cầm vào lượt tới', c: 0, go: redo(s => { const [a] = s.arms.splice(i, 1); if (s.prep.gun) stash(s, s.prep.gun); s.prep.gun = a; }) }); });
+    POTION.forEach((B, k) => { if (S.pot[k]) row.push({ n: `${B.name} · có ${S.pot[k]}`, d: `Chọi ${B.big ? 5 : 3} sát thương, bay về tay. Uống: ${B.d}${k < 2 ? ', cả bạn đồng hành' : ''}`, col: hex(B.col), img: icons['lo' + k], label: 'Cầm thay một vũ khí', c: 0, go: redo(s => { if (!s.pot[k]) return; s.pot[k]--; if (s.prep.gun) stash(s, s.prep.gun); s.prep.gun = 'jar' + k; }) }); });
+    q.crew.forEach((k, i) => row.push({ n: ALLY[k].name, d: `${cap(ALLY[k].how)}. ${ALLY[k].hp} máu`, col: '#ffd9e4', img: icons['ban' + k], on: 1, label: 'Đang đi cùng · bấm để cho ở lại', c: 0, go: redo(s => { const [a] = s.prep.crew.splice(i, 1); if (a !== undefined) back(s, a); }) }));
+    S.team.forEach((n, k) => n && row.push({ n: `Thư gọi ${ALLY[k].name} · có ${n}`, d: `${cap(ALLY[k].how)}. ${ALLY[k].hp} máu`, col: '#ffe6a0', img: icons['ban' + k], label: 'Gọi đi cùng lượt tới', done: q.crew.length >= CREW && `Đã đủ ${CREW} bạn`, c: 0, go: redo(s => { if (s.team[k] && s.prep.crew.length < CREW) { s.team[k]--; s.prep.crew.push(k); } }) }));
+    MK.forEach((m, i) => { const on = q.ride === i + 1, n = S.eggs[i]; if (n || on) row.push({ n: `Trứng ${MOUNTS[m].name} · có ${n + (on ? 1 : 0)}`, d: `Cưỡi ngay từ đầu lượt tới, ${MOUNTS[m].how}`, col: '#ffd9a0', img: icons['trung' + i], on, label: on ? 'Sẽ nở lượt tới · bấm để cất' : 'Ấp cho lượt tới', c: 0, go: redo(s => { const old = s.prep.ride; if (old) s.eggs[old - 1]++; s.prep.ride = on ? 0 : i + 1; if (!on) s.eggs[i]--; }) }); });
+    return { t: 'Rương vật phẩm', p: `Nguyên liệu: ${MATS()}. ${row.length ? `Bấm vào món muốn mang vào trận. Mang được một vũ khí hoặc một bình, cùng ${CREW} bạn đồng hành.` : 'Rương còn trống. Trồng cây rồi thu hoạch để có thuốc, vũ khí và trứng thú cưỡi.'}`, rows: row };
+  },
+  shed: () => ({ t: 'Kho hạt giống', p: 'Cây chỉ lớn khi bạn chơi xong một lượt và hạ từ 8 quái. Trùm cũng rơi hạt giống.', rows: PLANT.map((D, k) => ({ n: `${D.name} · có ${save.sack[k]}`, d: `Chín sau ${D.n} lượt. Cho ${D.get}. Có khi ra ${D.may}. Hay gọi ${ALLY[D.lure].name} tới`, col: D.col, img: icons['cay' + k], c: D.cost, go() { if (pay(D.cost, s => { s.sack[k]++; })) { sfx('get'); drawShop(); } } })) }),
   farmer: () => { const dry = save.plots.filter(p => p && p.n && !p.w).length; return { t: 'Bác nông dân', p: 'Phân bón về thêm sau mỗi lượt chơi.', rows: [...FERT.map((F, f) => ({ n: `${F.name} · có ${save.fert[f]}`, d: `${F.d[0].toUpperCase()}${F.d.slice(1)}. Bác còn ${save.stock[f]} bao`, col: F.col, img: icons['phan' + f], c: F.cost, done: !save.stock[f] && 'Hết hàng', go() { if (pay(F.cost, s => { s.fert[f]++; s.stock[f]--; })) { sfx('get'); drawShop(); } } })), { n: 'Nhờ bác tưới cả vườn', d: dry ? `${dry} luống đang khô` : 'Luống nào cũng đã tưới', col: '#9fe4ff', img: icons.binh, c: HELP, done: !dry && 'Không cần', go() { if (pay(HELP, s => { for (const p of s.plots) if (p && p.n) p.w = 1; })) { closeShop(); sfx('mana'); for (const t of things) if (t.kind === 'plot' && save.plots[t.i]?.n) { drawPlot(t); wetPlot(t); t.pop = .6; } } } }] }; },
 };
 function openShop(k, t) { if (state !== 'play' || overlay) return; flush(); edit(() => {}); shopOn = { k, t }; overlay = true; mouse.down = false; keys.clear(); drawShop(); show('sShop'); $('shopRows').scrollTop = 0; sfx('swap'); }
 function closeShop() { if (!shopOn) return; shopOn = null; overlay = false; show(null); hudSlow(); }
 function drawShop() {
   const S = SHOP[shopOn.k](); $('shopT').textContent = S.t; $('shopP').textContent = S.p; $('shopG').textContent = `Bạn có ${bank()} vàng`;
-  $('shopRows').replaceChildren(...S.rows.map(r => { const b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), c = document.createElement('span'); if (r.img) { const m = new Image(); m.src = r.img; m.alt = ''; b.append(m); } n.textContent = r.n; if (r.col) n.style.color = r.col; d.textContent = r.d; c.textContent = r.done || r.label || (r.c ? r.c + ' vàng' : 'Miễn phí'); const t = document.createElement('div'); t.append(n, d, c); b.append(t); b.disabled = !!r.done || r.c > bank(); b.classList.toggle('done', !!r.done); b.onclick = r.go; return b; }));
+  $('shopRows').replaceChildren(...S.rows.map(r => { const b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), c = document.createElement('span'); if (r.img) { const m = new Image(); m.src = r.img; m.alt = ''; b.append(m); } n.textContent = r.n; if (r.col) n.style.color = r.col; d.textContent = r.d; c.textContent = r.done || r.label || (r.c ? r.c + ' vàng' : 'Miễn phí'); const t = document.createElement('div'); t.append(n, d, c); b.append(t); b.disabled = !!r.done || r.c > bank(); b.classList.toggle('done', !!r.done); b.classList.toggle('on', !!r.on && !r.done); b.onclick = r.go; return b; }));
 }
 $('bShop').onclick = () => closeShop();
 /* Thú cưng: chạy theo chủ, nhặt đồ rơi, đánh phụ. Chỉ máy của chủ tính sát thương và nhặt đồ */
@@ -626,6 +709,64 @@ function collect(p) {
   else { P.mp = Math.min(P.maxMp, P.mp + 4); sfx('mana'); fx.star(p.x + rnd(-.2, .2), .9, p.z + rnd(-.2, .2), 0x70c0ff, .45, .14); }
   scene.remove(p.o); pickups.splice(pickups.indexOf(p), 1);
 }
+/* ---------- bạn đồng hành ---------- */
+function makeAlly(k, u, i) {
+  const D = ALLY[k], bot = !!D.rig, m = bot ? makeUnit(D.rig, null, D.scale) : { root: prop.critter(k), scale: 1 }; if (bot) equip(m, D.gun); else { m.root.scale.setScalar(1.2); m.wing = m.root.wing; }
+  const own = u === P, c = TEAM[own ? coop?.c ?? 0 : Math.max(0, u.c)]?.ring ?? 0x7fc4ff, o = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .7, depthWrite: false })); o.scale.setScalar(.36); o.position.y = .03; m.root.add(o); m.foot = o;
+  const bar = [0x1a1016, 0x7be07b].map((col, j) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color: col, depthTest: false, depthWrite: false, toneMapped: false })); s.center.set(0, .5); s.renderOrder = 6 + j; s.scale.set(.62, j ? .07 : .11, 1); if (!j) s.scale.x = .66; scene.add(s); return s; }); scene.add(m.root);
+  return { k, D, model: m, bar, hero: true, id: 0, i, x: u.x + (i ? .8 : -.8), z: u.z + .7, vx: 0, vz: 0, r: .24, aim: u.aim || 0, hp: D.hp, cd: 1, inv: 0, swing: 0, swingMax: .24, melee: bot && !D.shot, far: 0 };
+}
+function dropAlly(u, q) { scene.remove(q.model.root); for (const s of q.bar) { scene.remove(s); s.material.dispose(); } u.crew.splice(u.crew.indexOf(q), 1); }
+function dropCrew(u) { while (u?.crew?.length) dropAlly(u, u.crew[0]); if (u) u.crew = []; }
+function setCrew() { dropCrew(P); P.crew = save.prep.crew.map((k, i) => makeAlly(k, P, i)); }
+const savers = () => P.crew ?? [], crewCode = () => savers().reduce((a, q, i) => a + (q.k + 1) * 16 ** i, 0);
+function crewStep(u, dt) {
+  if (u !== P) { const want = [u.crewN & 15, u.crewN >> 4 & 15].filter(n => n && ALLY[n - 1]); u.crew ??= []; if (want.join() !== u.crew.map(q => q.k + 1).join()) { for (const q of u.crew) fx.smoke(q.x, q.z, 3, .6, 0xe8dcd0, .5); dropCrew(u); u.crew = want.map((n, i) => makeAlly(n - 1, u, i)); } }
+  for (const q of [...(u.crew ?? [])]) allyStep(u, q, dt);
+}
+function allyStep(u, q, dt) {
+  const own = u === P, D = q.D, help = u.hp <= 0, live = state === 'play'; q.cd -= dt; q.inv = Math.max(0, q.inv - dt); q.swing = Math.max(0, q.swing - dt);
+  q.far = dist(q, u) > (help ? 1.1 : 5) ? q.far + dt : 0; if (dist(q, u) > 11 || q.far > 2.5) { q.x = u.x - .6 + q.i * 1.2; q.z = u.z + .5; q.far = 0; fx.smoke(q.x, q.z, 3, .5, 0xe8dcd0, .4); }
+  let to = null, foe = null; if (help) { const p = { x: u.x - .65 + q.i * 1.3, z: u.z + .35 }; if (dist(q, p) > .2) to = dist(q, u) > 1 ? u : p; }   // chủ gục thì bỏ hết, chạy tới đứng cạnh
+  else { let bd = D.range ?? 5.5; for (const e of enemies) { const d = dist(e, q); if (!e.gone && d < bd && dist(e, u) < 8 && L.sees(q, e)) { bd = d; foe = e; } }
+    if (foe) { const near = D.shot ? true : bd < foe.r + .85; q.aim += wrap(ang(q, foe) - q.aim) * Math.min(1, dt * 14); if (!near) to = foe; else if (D.shot && bd < 2.2) to = { x: q.x * 2 - foe.x, z: q.z * 2 - foe.z };
+      if (near && q.cd <= 0 && live) { q.cd = D.cd * rnd(.9, 1.15); q.swing = q.swingMax; q.swingSide = -(q.swingSide || 1); q.kick = 1; const dmg = D.dmg * (1 + .12 * deep()); if (D.shot) { shoot({ x: q.x + Math.sin(q.aim) * .4, z: q.z + Math.cos(q.aim) * .4, a: q.aim, speed: 14, shot: D.shot, dmg, r: .18, life: 1.1, w: D.w, c: D.w.col, by: q, ghost: !own }); sfxAt(q, D.snd, own ? .5 : .3, 1.35); } else { fx.star(foe.x, .7, foe.z, 0xfff0d0, 1, .1); if (own) hurt(foe, dmg, ang(q, foe), 2.5, D.fx); } } }
+    if (!foe && dist(q, u) > 1.7) to = u; }
+  const a = to ? ang(q, to) : 0, v = to ? D.speed * (to === u ? clamp(dist(q, u) / 2.4, help ? 1 : .4, 1.3) : 1) : 0, f = Math.min(1, dt * 9); q.vx += (Math.sin(a) * v - q.vx) * f; q.vz += (Math.cos(a) * v - q.vz) * f; q.x += q.vx * dt; q.z += q.vz * dt; L.push(q); if (v && !foe) q.aim += wrap(Math.atan2(q.vx, q.vz) - q.aim) * f;
+  if (!live || !L.floor) return;
+  for (const s of [...shots]) if (s.foe && dist(s, q) < q.r + s.r) { kill(s); if (own) hurtAlly(q, s.dmg); if (q.hp <= 0) return; }   // đỡ đạn thay chủ
+  if (own && q.inv <= 0) for (const e of enemies) if (e.swing > 0 && dist(e, q) < e.r + (e.d.boss ? 1.6 : 1)) return hurtAlly(q, e.d.boss ? 2 : 1);
+}
+function hurtAlly(q, n) {
+  if (q.inv > 0) return; q.inv = .8; q.hp -= n; q.flash = 1; q.sq = 1; num(q.x, q.z, '-' + n, '#ffb0c0'); sfxAt(q, 'hit', .5, 1.5); if (q.hp > 0) return;
+  num(q.x, q.z, `${q.D.name} đã gục`, '#ff9ab0', true); sfxAt(q, 'pop', 1, 1.3); fx.smoke(q.x, q.z, 6, .9, 0xffe0e8, .7); fx.star(q.x, .6, q.z, 0xffc0d0, 2, .2); dropAlly(P, q);
+}
+// Bạn đồng hành đứng cạnh đủ 3 giây thì truyền 2 máu của nó để cứu bạn
+function wake(q) { revive(1); P.ar = P.maxAr; P.calm = 0; ring(P.x, P.z, 0xff9ac0, 2.4, .5); fx.ray(P.x, P.z, 0xffc0d8, 2, 1); say(`${q.D.name} đã cứu bạn`); q.inv = 0; hurtAlly(q, 2); q.inv = 1.5; }
+function poseCritter(q, dt) {
+  const o = q.model.root, v = Math.hypot(q.vx, q.vz), D = ALLY[q.k], l = q.swing > 0 ? Math.sin(q.swing / q.swingMax * Math.PI) * .35 : 0; q.walk = (q.walk || 0) + v * dt * 2.3; q.sq = Math.max(0, (q.sq || 0) - dt * 4); const idle = v > .4 ? 0 : Math.max(0, Math.sin(time * 3 + q.x * 2)) ** 6 * .08;
+  o.position.set(q.x + Math.sin(q.aim) * l, (D.fly ? .62 + Math.sin(time * 4 + q.x) * .07 : Math.abs(Math.sin(q.walk)) * Math.min(1, v / 3) * .24 + idle) + lift(q), q.z + Math.cos(q.aim) * l); o.rotation.y = q.aim; o.rotation.z = v > .4 ? Math.sin(q.walk) * .08 : 0; const s = q.base ??= o.scale.x, k = 1 - q.sq * .3 + idle; o.scale.set(s * (2 - k), s * k, s * (2 - k)); (o.wing ?? []).forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(time * 55) * .55); });
+}
+function poseCrew(u, dt) { for (const q of u.crew ?? []) { if (q.D.rig) { poseUnit(q, dt); q.model.root.position.y += lift(q); } else poseCritter(q, dt); const h = q.model.root.position.y + (q.D.rig ? 1.75 : q.D.fly ? 1 : 1.35), show = L.floor > 0 && (u !== P || q.hp > 0) && u === P; for (const s of q.bar) { s.visible = show; s.position.set(q.x - .33, h, q.z); } q.bar[1].position.x += .02; q.bar[1].scale.x = .62 * clamp(q.hp / q.D.hp, 0, 1); q.model.foot.visible = !q.D.fly; } }
+/* ---------- đai thuốc: uống, rồi chọi cái lọ rỗng, lọ bay về tay ---------- */
+const sip = n => { if (P.mp >= P.maxMp) return false; const v = Math.min(n, P.maxMp - P.mp); P.mp += v; num(P.x, P.z, `+${Math.round(v)} mana`, '#8fd0ff', true); return true; };
+// Bình đang cầm trên tay còn thuốc thì uống được một lần, sau đó món vũ khí này là cái bình rỗng
+const jarAt = () => WEAPONS[P.guns[P.cur]]?.fill ?? -1, jarOut = u => shots.some(s => s.by === u && s.w?.jar);
+function sipJar() {
+  const k = jarAt(), B = POTION[k]; if (!B || state !== 'play' || overlay || !L.floor || P.hp <= 0 || jarOut(P)) return; if (B.k) P[B.k] = B.t; else if (!B.use()) { sfx('empty'); num(P.x, P.z, B.full, '#e8e2d4'); return; }
+  if (B.short) num(P.x, P.z, B.short, hex(B.col), true); P.guns[P.cur] = B.big ? 'jarB' : 'jarS'; hold(); gulp(P, B); emit('p', k); hudSlow();
+}
+function gulp(u, B) { sfxAt(u, 'heal', u === P ? 1 : .5); sfxAt(u, 'plunge', u === P ? .6 : .3, 1.4); ring(u.x, u.z, B.col, 1.9, .45); glow(u.x, .9, u.z, B.col, 1, 3.4, .45); spark(u.x, .8, u.z, B.col, 14, 3, .12, 4, .7); }
+const BUFK = POTION.filter(B => B.k); let beltKey = '';
+$('belt').after(Object.assign(document.createElement('div'), { id: 'bufs' }));
+{ const b = document.createElement('button'), m = new Image(), k = document.createElement('b'), t = document.createElement('span'); b.id = 'jar'; m.alt = ''; k.className = 'key'; k.textContent = 'C'; t.textContent = 'Uống'; b.append(m, t, k); b.onpointerdown = e => { e.preventDefault(); sipJar(); }; b.onclick = e => { if (!e.detail) sipJar(); }; $('belt').prepend(b); }
+function beltHud() {
+  const jar = L.floor && !P.mount && P.hp > 0 ? jarAt() : -1;
+  const on = L.floor ? [...BUFK.filter(B => P[B.k] > 0).map(B => [B, Math.ceil(P[B.k]) + 's']), ...(P.bubble > 0 ? [[POTION[8], 'x' + P.bubble]] : [])] : [], key = JSON.stringify([jar, on.map(([B, n]) => B.short + n)]); if (key === beltKey) return; beltKey = key; $('belt').hidden = jar < 0; { const b = $('jar'); b.hidden = jar < 0; if (jar >= 0) { b.firstChild.src = icons['lo' + jar]; b.style.setProperty('--c', hex(POTION[jar].col)); b.title = `Uống ${POTION[jar].name}: ${POTION[jar].d}`; b.setAttribute('aria-label', b.title); } }
+  $('bufs').replaceChildren(...on.map(([B, n]) => { const s = document.createElement('span'); s.textContent = `${B.short} ${n}`; s.style.color = hex(B.col); return s; }));
+}
+// Người bé lại khi uống nước tí hon
+function shrink(u, on) { const m = u.model; if (!m) return; const k = on ? .55 : 1; if ((m.small ??= 1) === k) return; m.small += (k - m.small) * .2; if (Math.abs(m.small - k) < .01) m.small = k; m.root.scale.setScalar(m.scale * m.small); }
 // Chơi một mình: vào sảnh trước, cổng mở sẵn
 function toHall() { startAudio(); finishRun(); firstCard = null; phase = 'open'; overlay = false; blessing = null; newGame(0); arm(); gear(); $('hud').hidden = false; show(null); state = 'play'; hudSlow(); }
 
@@ -644,7 +785,7 @@ function chargeFx(u, k, dt) {                       // hút sáng vào vũ khí 
   if (Math.random() < dt * 45) { const a = rnd(0, TAU), d = 1.5; fx.add({ cell: TAIL, flat: 1, x: x + Math.sin(a) * d, y: .8, z: z + Math.cos(a) * d, vx: -Math.sin(a) * 6, vz: -Math.cos(a) * 6, c, rot: a + Math.PI, s0: .13, s1: .04, long: .6, life: .22, a: .9 }); }
 }
 function attack(q = 1) {
-  if (P.cd > 0) return; const id = grip(), w = WEAPONS[id]; if (id === 'fist') q = 1;
+  if (P.cd > 0) return; const id = grip(), w = WEAPONS[id]; if (w.jar && jarOut(P)) return; if (id === 'fist') q = 1;
   P.cd = w.cd; P.follow = P.rage > 0 ? { t: gap(w), id, q } : null; blow(id, q, P.rage > 0 ? 1 : 0);
 }
 // Khi nổi giận mỗi nhịp là hai đòn: tay phải trước, tay trái nối theo sau một khoảng ngắn
@@ -755,7 +896,7 @@ function beam(x0, y0, z0, x1, y1, z1, w = .07, bare) {    // tia sét gấp khú
   scene.add(g); g.material = m; decals.push({ o: g, t: 0, life: .2, fn: (o, k) => { m.opacity = Math.random() < .3 ? .2 : 1 - k; } }); if (!bare) glow(x1, y1, z1, 0xffe860, .8, 1.8, .18); if (!bare) fx.star(x1, y1, z1, 0xfff4b0, 1.4, .12), fx.light(x1, z1, 0xffe860, 16, .16);
 }
 function hurt(e, dmg, a, kb, cold) {
-  if (e.dead) return; const crit = Math.random() < P.crit; if (crit) dmg *= 2; if (e.weak > 0) dmg *= 1.5;
+  if (e.dead) return; if (P.bHot > 0) { dmg *= 1.3; cold ??= 'burn'; } const crit = Math.random() < P.crit; if (crit) dmg *= 2; if (e.weak > 0) dmg *= 1.5;
   num(e.x, e.z, Math.round(dmg), crit ? '#ffb02e' : e.weak > 0 ? '#ff9ac0' : '#fff', crit); sfxAt(e, crit ? 'crit' : 'hit', crit ? 1 : clamp(.55 + dmg * .05, .6, 1.1)); if (crit) { stop = Math.max(stop, .045); fx.star(e.x, 1, e.z, 0xffc050, 2.4, .16); push(a, .1); } land(e, dmg, a, kb, cold);
   if (!auth()) emit('d', e.id, r2(dmg), r2(a), kb, FX.indexOf(cold ?? ''), r2(P.elem)); if (cold === 'shock') chain(e, dmg);
 }
@@ -794,14 +935,15 @@ function armorBurst(x, z) {                         // Vỡ giáp: quét đạn 
 const ARMOR_WAIT = 3;   // giây không trúng đòn để hồi 1 giáp, trúng đòn thì đếm lại từ đầu
 function hitPlayer(n, a, chill) {
   if (P.guard > 0 && P.hp > 0 && state === 'play') return soak(a);
-  if (P.safe > 0 || P.dash > 0 || state !== 'play' || P.hp <= 0) return; P.safe = .7; if (chill) { if (P.chill <= 0) num(P.x, P.z, 'Lạnh cóng', '#9fe4ff'); P.chill = 1.6; spark(P.x, .8, P.z, 0xc8f4ff, 8, 3, .12); } P.calm = 0; P.flash = 1; shake = .35; stop = .05; push(a, .22);
+  if (P.safe > 0 || P.dash > 0 || state !== 'play' || P.hp <= 0) return; P.safe = .7; if (chill) { if (P.chill <= 0) num(P.x, P.z, 'Lạnh cóng', '#9fe4ff'); P.chill = 1.6; spark(P.x, .8, P.z, 0xc8f4ff, 8, 3, .12); } if (P.bubble > 0) { P.bubble--; sfx('pop'); sfx('block', .5, 0, 1.5); num(P.x, P.z, P.bubble ? `Bong bóng còn ${P.bubble}` : 'Bong bóng vỡ', '#ffc0f0', true); fx.star(P.x, .9, P.z, 0xffc0f0, 2.4, .16); ring(P.x, P.z, 0xffa8e8, 1.6, .3); return; } P.calm = 0; P.flash = 1; shake = .35; stop = .05; push(a, .22);
   if (P.mount) { P.mount.hp -= n; P.steed.u.flash = 1; sfx('hit'); num(P.x, P.z, '-' + n, '#ffb45a', true); spark(P.x, .7, P.z, 0xd8a060, 8, 4); $('hurt').style.opacity = .3; if (P.mount.hp <= 0) loseMount(a); return; }   // thú đỡ đòn thay
   const had = Math.floor(P.ar), brk = P.cls === 4 && had > 0 && n >= had && P.burstWait <= 0, block = Math.min(had, n); if (brk) n = block;   // đòn làm vỡ giáp không trừ sang máu
   sfx(block === n ? 'block' : 'hurt'); $('hurt').style.opacity = block === n ? .4 : 1; fx.star(P.x, .9, P.z, block === n ? 0xcfe0ff : 0xff5040, 1.8, .14); fx.light(P.x, P.z, block === n ? 0x9fc0ff : 0xff3020, 18, .22); P.ar -= block; P.hp -= n - block; num(P.x, P.z, '-' + n, block === n ? '#c9d2e0' : '#ff5548', true); P.vx += Math.sin(a) * 5; P.vz += Math.cos(a) * 5;
   if (brk) { P.burstWait = 6; P.safe = 1; emit('g', r2(P.x), r2(P.z)); num(P.x, P.z, 'Vỡ giáp!', '#e8eefc', true); armorBurst(P.x, P.z); for (const e of [...enemies]) if (dist(e, P) < 2.6 + e.r) hurt(e, 2, ang(P, e), 9); }
-  if (P.hp <= 0 && coop) { P.hp = 0; P.rev = 0; P.rage = 0; mouse.down = false; sfx('down'); say('Bạn đã gục'); }
-  else if (P.hp <= 0) { P.hp = 0; sfx('down'); corpses.push({ model: P.model, t: 0, a, x: P.x, z: P.z, y: 0, k: 4, keep: true }); state = 'dying'; setTimeout(() => state === 'dying' && end(false), 1300); }
+  if (P.hp <= 0 && (coop || savers().length)) { P.hp = 0; P.rev = 0; P.rage = P.guard = 0; mouse.down = false; sfx('down'); say(savers().length ? `${savers()[0].D.name} đang tới cứu!` : 'Bạn đã gục'); }
+  else if (P.hp <= 0) fatal(a, 0);
 }
+function fatal(a, t = .7) { P.hp = 0; if (!t) sfx('down'); corpses.push({ model: P.model, t, a, x: P.x, z: P.z, y: 0, k: t ? 0 : 4, keep: true }); state = 'dying'; setTimeout(() => state === 'dying' && end(false), 1300); }
 function hitWho(p, n, a) { if (p.mate) emit('h', p.peer, n, r2(a)); else hitPlayer(n, a); }
 function revive(hp) { P.hp = Math.min(hp, P.maxHp); P.rev = 0; P.safe = 2; say('Bạn đã đứng dậy'); sfx('get'); glow(P.x, .8, P.z, 0x7be07b, 1, 3, .5); }
 function breakProp(p, dmg) { p.hp -= dmg; spark(p.x, .5, p.z, 0xa8743f, 5, 3, .13); if (p.hp > 0 || p.gone) return; removeProp(p); emit('b', p.i, L.floor); burst(p); if (Math.random() < .3) drop(Math.random() < .5 ? 'coin' : 'mana', p.x, p.z, 2); }
@@ -887,7 +1029,7 @@ function status(e, dt) {
 }
 function kill(s) { const i = shots.indexOf(s); if (i >= 0) { shots.splice(i, 1); if (s.o.isMesh) { scene.remove(s.o); if (s.shot === 'rainbow') bows.push(s.o); } else fx.release(s.o); } }
 // Nổ văng bẩn: vệt nâu trên sàn, mảnh nâu, khói xanh bốc mùi
-const DIRTY = { poo: [0x5a3414, 0x7d4a22, 0xa87038, 0x8a5a2a, 0xb07a3a], durian: [0x8a8420, 0xf0dc60, 0xa8b440, 0xc8b840, 0xd8d050] };
+const DIRTY = { poo: [0x5a3414, 0x7d4a22, 0xa87038, 0x8a5a2a, 0xb07a3a], durian: [0x8a8420, 0xf0dc60, 0xa8b440, 0xc8b840, 0xd8d050], melon: [0xb82a34, 0xff5a5a, 0x3f9a3a, 0xff8a8a, 0xff6a6a] };
 function mess(x, z, R, k) {
   const [c1, c2, c3, c4, c5] = DIRTY[k];
   fx.scar(SPLAT, x, z, R * 2.1, c1, 8); for (let i = 0, n = Math.round(R * 2); i < n; i++) { const a = rnd(0, TAU), d = R * rnd(.8, 1.25); fx.scar(SPLAT, x + Math.sin(a) * d, z + Math.cos(a) * d, R * rnd(.3, .55), c1, 7); }
@@ -1170,18 +1312,19 @@ function step(dt) {
   time += dt; clock += dt;
   let ix = (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft')), iz = (keys.has('KeyS') || keys.has('ArrowDown')) - (keys.has('KeyW') || keys.has('ArrowUp')); const l = Math.hypot(ix, iz) || 1; ix /= l; iz /= l; if (touch.id !== null) { ix = touch.x; iz = touch.z; } if (overlay) ix = iz = 0;
   stepZones(dt); stepBombs(dt); stepSpikes(); stepTraps(dt); stepMarks(dt); stepWalls(dt); stepPortal(dt); stepKegs(dt);
-  for (const k of ['cd', 'dash', 'dashWait', 'rage', 'rageWait', 'safe', 'swing', 'chill', 'mcd', 'mwait', 'guard', 'clank', 'burstWait', 'haste']) P[k] = Math.max(0, (P[k] || 0) - dt);
-  if (luck.length && state === 'play') stray(); if (state === 'play') { petStep(P, dt); if ((flushAt -= dt) <= 0) { flushAt = 1; flush(); } }
-  if (state === 'play' && P.hp <= 0) { P.charge = 0; P.vx = P.vz = 0; const h = standing().some(p => p.mate && dist(p, P) < 1.7); P.rev = clamp(P.rev + (h ? dt / 2.5 : -dt / 4), 0, 1); if (P.rev >= 1) revive(3); }
+  for (const k of ['cd', 'dash', 'dashWait', 'rage', 'rageWait', 'safe', 'swing', 'chill', 'mcd', 'mwait', 'guard', 'clank', 'burstWait', 'haste', 'bRun', 'bRage', 'bHot', 'bTiny']) P[k] = Math.max(0, (P[k] || 0) - dt);
+  if (P.bRage > 0) { P.rageWait = Math.max(0, P.rageWait - dt); P.mwait = Math.max(0, P.mwait - dt); } P.r = P.bTiny > 0 ? .19 : .34; if (P.bHot > 0 && Math.random() < dt * 14) fx.flame(P.x + rnd(-.2, .2), rnd(.3, 1.2), P.z, .35); if (P.bRun > 0 && Math.hypot(P.vx, P.vz) > 3 && Math.random() < dt * 30) fx.dust(P.x, P.z, 1, .6);
+  if (luck.length && state === 'play') stray(); if (state === 'play') { petStep(P, dt); crewStep(P, dt); if ((flushAt -= dt) <= 0) { flushAt = 1; flush(); } }
+  if (state === 'play' && P.hp <= 0) { P.charge = 0; P.vx = P.vz = 0; const h = standing().some(p => p.mate && dist(p, P) < 1.7), q = savers().find(q => dist(q, P) < 1.15); P.rev = clamp(P.rev + (h ? dt / 2.5 : q ? dt / 3 : -dt / 4), 0, 1); if (q && !h && Math.random() < dt * 12) fx.add({ x: q.x + rnd(-.3, .3), y: .8, z: q.z, vx: (P.x - q.x) * 1.5, vz: (P.z - q.z) * 1.5, vy: .8, c: 0xff7a9a, s0: .34, s1: .12, life: .6 }); if (P.rev >= 1) { if (h || !q) revive(3); else wake(q); } else if (!coop && !savers().length) fatal(P.aim); }
   else if (state === 'play') {
     if (P.dash > 0) { const v = P.mount ? MOUNTS[P.mount.k].rush : 15; P.vx = P.dx * v; P.vz = P.dz * v; if (P.mount) ram(); if (Math.random() < .6) spark(P.x, .2, P.z, 0xb9b2ae, 1, 1, .12, 1.5); }
-    stepTile(dt); if (!(P.dash > 0)) { const c = idx(Math.round(P.x), Math.round(P.z)), slip = L.ice.has(c) && !P.steel, f = Math.min(1, dt * (slip ? 2.4 : 14)), s = P.speed * (P.mount ? MOUNTS[P.mount.k].speed : 1) * (P.rage > 0 ? 1.12 : 1) * (P.guard > 0 ? .85 : 1) * (P.chill > 0 ? .62 : 1) * (P.charge > 0 ? .72 : 1) * (P.haste > 0 ? 1.45 : 1) * (P.tile === 'web' ? .55 : P.tile === 'bog' ? .6 : 1) * (slip ? 1.12 : 1); if (L.lava.has(c) && !P.steel) { P.hot += dt; if (Math.random() < .3) fx.flame(P.x, .1, P.z, .5); if (P.hot > .22) { P.hot = -.75; hitPlayer(1, Math.atan2(P.vx, P.vz)); } } else P.hot = Math.min(P.hot + dt, 0); if (P.chill > 0 && Math.random() < .2) spark(P.x + rnd(-.3, .3), .7, P.z + rnd(-.3, .3), 0xc8f4ff, 1, .4, .07, 1.5); P.vx += (ix * s - P.vx) * f; P.vz += (iz * s - P.vz) * f; }
+    stepTile(dt); if (!(P.dash > 0)) { const c = idx(Math.round(P.x), Math.round(P.z)), slip = L.ice.has(c) && !P.steel, f = Math.min(1, dt * (slip ? 2.4 : 14)), s = P.speed * (P.mount ? MOUNTS[P.mount.k].speed : 1) * (P.rage > 0 ? 1.12 : 1) * (P.guard > 0 ? .85 : 1) * (P.chill > 0 ? .62 : 1) * (P.charge > 0 ? .72 : 1) * (P.haste > 0 ? 1.45 : 1) * (P.bRun > 0 ? 2 : 1) * (P.tile === 'web' ? .55 : P.tile === 'bog' ? .6 : 1) * (slip ? 1.12 : 1); if (L.lava.has(c) && !P.steel) { P.hot += dt; if (Math.random() < .3) fx.flame(P.x, .1, P.z, .5); if (P.hot > .22) { P.hot = -.75; hitPlayer(1, Math.atan2(P.vx, P.vz)); } } else P.hot = Math.min(P.hot + dt, 0); if (P.chill > 0 && Math.random() < .2) spark(P.x + rnd(-.3, .3), .7, P.z + rnd(-.3, .3), 0xc8f4ff, 1, .4, .07, 1.5); P.vx += (ix * s - P.vx) * f; P.vz += (iz * s - P.vz) * f; }
     P.x += P.vx * dt; P.z += P.vz * dt; L.push(P); trigger(dt);
     P.calm += dt; if (P.ar >= P.maxAr) P.calm = 0; else if (P.calm >= ARMOR_WAIT) { P.calm = 0; P.ar = Math.min(P.maxAr, P.ar + 1); num(P.x, P.z, '+1 giáp', '#c9d2e0'); spark(P.x, .8, P.z, 0x9fc0ff, 5, 2, .1, 2, .5); }
     const r = L.roomAt(P.x, P.z); if (r) { if (r !== room || !r.seen) { room = r; r.seen = true; hudSlow(); } }
   }
   if (auth() && state === 'play' && !arena) for (const p of standing()) { const r = L.roomAt(p.x, p.z, 1); if (r && !r.done) { enterRoom(r, p); break; } }
-  if (coop?.host && state === 'play') { downT = standing().length ? 0 : downT + dt; if (downT > 1.2) end(false); }
+  if (coop?.host && state === 'play') { downT = standing().length || awake().some(p => p === P ? savers().length : p.aid) ? 0 : downT + dt; if (downT > 1.2) end(false); }
   if (auth()) for (const s of [...spawns]) if ((s.t -= dt) <= 0) { spawns.splice(spawns.indexOf(s), 1); spawn(s); }
   if (arena && auth() && state === 'play') { if ((flowAt -= dt) <= 0) { flowAt = .25; L.updateFlow(standing(), arena); } if (!enemies.length && !spawns.length) { if (arena.waves > 0) wave(arena); else clearRoom(arena); } }
   for (const e of [...enemies]) { e.swing = Math.max(0, (e.swing || 0) - dt); if (!e.dead && state === 'play') { if (e.bub) e.bub.visible = e.hp > e.maxHp * .5; if (e.d.boss) stepBoss(e, dt); if (e.el > 4) eliteStep(e, dt); if (e.fear > 0 !== !!e.fw) { e.fw = e.fear > 0; if (e.fw) { num(e.x, e.z, 'Sợ!', '#c9b4ff'); fx.star(e.x, 1.2, e.z, 0xb9a0ff, 1.3, .14); } } if (e.weak > 0 !== !!e.ww) { e.ww = e.weak > 0; if (e.ww) num(e.x, e.z, 'Dễ tổn thương', '#ff9ac0'); } if (e.fear > 0 && Math.random() < dt * 9) spark(e.x, 1.3, e.z, 0xd8e8ff, 1, 1.6, .08, 3, .5); if (auth()) { if (!status(e, dt)) continue; think(e, dt); } else follow(e, dt); if ((e.burn > 0 || e.poison > 0) && Math.random() < dt * 14) spark(e.x, .8, e.z, e.burn > 0 ? 0xff9a30 : 0x9fe04a, 1, 1, .11, 3, .5); if (e.burn > 0 && Math.random() < dt * 22) fx.flame(e.x, rnd(.4, 1.1), e.z, .55); if (e.wind > 0 && e.wind < 1 && (e.d.boss || ['mage', 'brute', 'shaman', 'yeti', 'crystal', 'salam'].includes(e.kind)) && Math.random() < dt * 25) spark(e.x, e.kind === 'brute' ? .1 : 1.3, e.z, e.kind === 'mage' ? 0xc45cff : e.kind === 'shaman' ? 0x7dff9a : e.d.boss ? e.d.col : e.d.wild ? BODY[e.kind] : 0x9a8a78, 1, 2, .12, 2); } else e.vx = e.vz = 0; }
@@ -1234,10 +1377,10 @@ function visuals(dt) {
   if (state === 'play' && P.hp > 0 && !overlay && touch.on) autoAim(dt);
   else if (state === 'play' && P.hp > 0 && !overlay) { ray.setFromCamera(m2.set(mouse.x / innerWidth * 2 - 1, 1 - mouse.y / innerHeight * 2), camera); if (ray.ray.intersectPlane(ground, v3)) P.aim = Math.atan2(v3.x - P.x, v3.z - P.z), P.aimD = Math.hypot(v3.x - P.x, v3.z - P.z); }
   for (const m of mates.values()) { const g = Math.min(m.age, .15), x = m.tx + m.vx * g, z = m.tz + m.vz * g, k = Math.hypot(x - m.x, z - m.z) > 4 ? 1 : Math.min(1, dt * 16); m.x += (x - m.x) * k; m.z += (z - m.z) * k; m.swing = Math.max(0, (m.swing || 0) - dt); if (m.follow && (m.follow.t -= dt) <= 0) { const f = m.follow; m.follow = null; if (m.hp > 0 && state === 'play' && m.sd === L.seed) { m.hnd = 2; m.side = -1; strike(m, f.id, f.q); } } if (m.hp > 0) { m.model.root.rotation.set(0, 0, 0); poseSteed(m, dt); poseUnit(m, dt); } else lie(m); fury(m, m.rage && m.hp > 0, dt); dome(m, m.guard && m.hp > 0, dt); }
-  if (coop && P.hp <= 0) lie(P); else if (coop) P.model.root.rotation.set(0, 0, 0);
+  if (P.hp <= 0 && (coop || state === 'play')) lie(P); else if (coop) P.model.root.rotation.set(0, 0, 0);
   if (P.hp > 0) { if (P.safe > 0) P.flash = Math.max(P.flash || 0, .3 + Math.sin(P.safe * 40) * .3); poseSteed(P, dt); poseUnit(P, dt); feet(P, true); } for (const m of mates.values()) if (m.steed && m.hp <= 0) m.steed.model.root.visible = false; fury(P, P.rage > 0 && P.hp > 0, dt); dome(P, P.guard > 0 && P.hp > 0, dt); if (state === 'play') { if (P.charge > .08) chargeFx(P, P.charge, dt); for (const m of mates.values()) if (m.charge && m.hp > 0) chargeFx(m, .7, dt); } for (const e of enemies) { poseUnit(e, dt); juice(e, dt); }
   for (const m of mates.values()) if (m.hp > 0) feet(m);
-  for (const m of mates.values()) petStep(m, dt); for (const u of [P, ...mates.values()]) { if (u.petU) { poseUnit(u.petU, dt); u.petU.model.root.position.y += lift(u.petU); } if (!L.floor && state !== 'menu') u.model.root.position.y += lift(u); }
+  poseCrew(P, dt); shrink(P, P.bTiny > 0); bubbles(P, P.bubble > 0 && P.hp > 0); for (const m of mates.values()) { crewStep(m, dt); poseCrew(m, dt); shrink(m, m.tiny); } for (const m of mates.values()) petStep(m, dt); for (const u of [P, ...mates.values()]) { if (u.petU) { poseUnit(u.petU, dt); u.petU.model.root.position.y += lift(u.petU); } if (!L.floor && state !== 'menu') u.model.root.position.y += lift(u); }
   if ((ghostT -= dt) <= 0) { ghostT = phone ? .08 : .045; for (const u of [P, ...mates.values()]) if (u.dash && u.hp > 0 && state === 'play') { if (u.steed) fx.ghost(u.steed.model.root, 0xffd070); fx.ghost(u.model.root, TEAM[u.mate ? u.c : coop ? coop.c : 0].ring); fx.dust(u.x, u.z, 1, .7); } }
   setMood(!arena || state !== 'play' && state !== 'pick' ? 'calm' : arena.type === 'boss' ? 'boss' : 'fight');
   for (const c of [...corpses]) { c.t += dt; const r = c.model.root, k = Math.min(c.t / .38, 1), b = c.k * Math.exp(-c.t * 5) * dt; c.x += Math.sin(c.a) * b * 2; c.z += Math.cos(c.a) * b * 2; r.visible = true; r.rotation.set(0, 0, 0); fall(c.model, c.t / .7, dt); r.position.set(c.x, (FLY[c.model.kind] ?? 0) * Math.max(0, 1 - c.t * 3), c.z); for (const m of c.model.mats) m.emissiveIntensity = Math.max(0, 1 - c.t * 6); if (c.big) { const n = [.2, .5, .8, 1.05].filter(t => c.t > t).length; if (n > (c.n ?? 0)) { c.n = n; boom(c.x + rnd(-1, 1), c.z + rnd(-1, 1), 1.3, 0xffa040); } } if (c.t > (c.big ? 1.35 : .62) && !c.keep) { shatter(c); scene.remove(r); corpses.splice(corpses.indexOf(c), 1); } }
@@ -1351,8 +1494,8 @@ function hud(dt) {
   $('gold').textContent = `${L.floor ? P.gold : bank()} vàng`; skillHud();
   $('mt').hidden = !P.mount; if (P.mount) { const M = MOUNTS[P.mount.k]; bar('mt', P.mount.hp, M.hp); $('mt').lastElementChild.textContent = `${M.name} ${P.mount.hp} / ${M.hp}`; }
   if (boss) $('boss').querySelector('i').style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
-  fuseHud(); coachStep(dt);
-  const t = state === 'play' && P.hp > 0 && near(), pair = t?.kind === 'weapon' && (mix(P.guns[P.cur], t.id) ? P.guns[P.cur] : mix(P.guns[P.cur ^ 1], t.id) ? P.guns[P.cur ^ 1] : ''), msg = coop && state === 'play' && P.hp <= 0 ? P.rev > 0 ? `Đang được cứu ${Math.round(P.rev * 100)}%` : 'Bạn đã gục. Đồng đội đứng cạnh để cứu' : t ? (touch.on ? '' : 'E · ') + (t.kind === 'weapon' && P.mount ? `${WEAPONS[t.id].name} · xuống thú cưỡi rồi mới nhặt được` : t.kind === 'weapon' ? `Nhặt ${WEAPONS[t.id].name} · ${RAR[WEAPONS[t.id].rar][0]}${pair ? `, dung hợp với ${WEAPONS[pair].name} thành ${WEAPONS[mix(pair, t.id)].name}` : WEAPONS[t.id].how ? ', ' + WEAPONS[t.id].how : WEAPONS[t.id].fx ? ', ' + FXN[WEAPONS[t.id].fx] : ''}` : t.kind === 'potion' ? potionTip(t) : t.tip ? t.tip() : t.text) : ''; $('tip').hidden = !msg; if ($('tip').textContent !== msg) { $('tip').textContent = msg; $('tip').style.color = t?.kind === 'weapon' && P.hp > 0 ? RAR[WEAPONS[t.id].rar][1] : ''; }
+  fuseHud(); beltHud(); coachStep(dt);
+  const t = state === 'play' && P.hp > 0 && near(), pair = t?.kind === 'weapon' && (mix(P.guns[P.cur], t.id) ? P.guns[P.cur] : mix(P.guns[P.cur ^ 1], t.id) ? P.guns[P.cur ^ 1] : ''), msg = state === 'play' && P.hp <= 0 ? P.rev > 0 ? `Đang được cứu ${Math.round(P.rev * 100)}%` : savers().length ? `${savers()[0].D.name} đang chạy tới cứu bạn` : 'Bạn đã gục. Đồng đội đứng cạnh để cứu' : t ? (touch.on ? '' : 'E · ') + (t.kind === 'weapon' && P.mount ? `${WEAPONS[t.id].name} · xuống thú cưỡi rồi mới nhặt được` : t.kind === 'weapon' ? `Nhặt ${WEAPONS[t.id].name} · ${RAR[WEAPONS[t.id].rar][0]}${pair ? `, dung hợp với ${WEAPONS[pair].name} thành ${WEAPONS[mix(pair, t.id)].name}` : WEAPONS[t.id].how ? ', ' + WEAPONS[t.id].how : WEAPONS[t.id].fx ? ', ' + FXN[WEAPONS[t.id].fx] : ''}` : t.kind === 'potion' ? potionTip(t) : t.tip ? t.tip() : t.text) : ''; $('tip').hidden = !msg; if ($('tip').textContent !== msg) { $('tip').textContent = msg; $('tip').style.color = t?.kind === 'weapon' && P.hp > 0 ? RAR[WEAPONS[t.id].rar][1] : ''; }
   const pt = state === 'play' && things.find(t => t.kind === 'portal'), pl = $('plab'); pl.hidden = !pt;
   if (pt) { const open = portalOpen(), s = !open ? 'Cổng đang khóa' : pt.under && P.hp > 0 ? 'Bước ra rồi vào lại vòng sáng' : pt.n && pt.n < pt.all ? `Đợi đồng đội ${pt.n}/${pt.all} · ${Math.ceil(pt.cd)} giây` : pt.n ? 'Đang dịch chuyển' : L.floor ? `Bước vào để tới ${THEMES[L.floor + 1]?.name}` : 'Bước vào để vào hầm ngục', [x, y] = toScreen(pt.x, 3.9, pt.z - 2); if (pl.textContent !== s) pl.textContent = s; pl.classList.toggle('off', !open); const w = pl.offsetWidth / 2 + 10, top = clamp(x, w, innerWidth) - w < 250 ? 185 : 60; pl.style.transform = `translate(${clamp(x, w, ($('wait').hidden || $('wait').offsetWidth > innerWidth * .6 ? innerWidth : $('wait').offsetLeft) - w)}px,${clamp(y, top, innerHeight - 20)}px) translate(-50%,-100%)`; }
   for (const m of mates.values()) { const [x, y] = toScreen(m.x, (m.hp > 0 ? 2 + (m.rideY || 0) : 1) + lift(m), m.z); m.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; m.tag.classList.toggle('down', m.hp <= 0); }
@@ -1360,7 +1503,7 @@ function hud(dt) {
   for (const n of nums) if (!n.e.hidden) { n.t += dt; if (n.t > .7) { n.e.hidden = true; continue; } const [x, y] = toScreen(n.x, 1.7 + n.t * 1.6, n.z); n.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${1 + Math.max(0, .15 - n.t) * 4})`; n.e.style.opacity = n.t > .45 ? (0.7 - n.t) * 4 : 1; }
 }
 function show(id) { document.body.classList.toggle('busy', !!id); for (const s of ['sMenu', 'sPause', 'sPick', 'sEnd', 'sShop']) $(s).hidden = s !== id; }
-function end(win) { closeShop(); finishRun(); sfx(win ? 'win' : 'over'); trophy = win; phase = win ? 'win' : 'end'; state = 'end'; overlay = false; mouse.down = false; $('bAgain').disabled = false; $('bAgain').textContent = coop ? 'Về sảnh' : 'Chơi lại ngay'; $('bHome').textContent = coop ? 'Rời đội' : 'Về sảnh tiêu vàng'; $('endT').textContent = win ? 'Hầm ngục đã được giải phóng' : coop ? 'Cả đội đã ngã xuống' : 'Hiệp sĩ đã ngã xuống'; $('endP').textContent = `Tầng ${L.floor} · Hạ ${kills} quái · nhặt ${P.gold} vàng, kho có ${bank()} vàng · ${Math.floor(clock / 60)} phút ${Math.floor(clock % 60)} giây${win ? '. Ván sau bạn được cầm Hắc Vương kiếm' : ''}`; show('sEnd'); }
+function end(win) { closeShop(); finishRun(); sfx(win ? 'win' : 'over'); trophy = win; phase = win ? 'win' : 'end'; state = 'end'; overlay = false; mouse.down = false; $('bAgain').disabled = false; $('bAgain').textContent = coop ? 'Về sảnh' : 'Chơi lại ngay'; $('bHome').textContent = coop ? 'Rời đội' : 'Về sảnh tiêu vàng'; $('endT').textContent = win ? 'Hầm ngục đã được giải phóng' : coop ? 'Cả đội đã ngã xuống' : 'Hiệp sĩ đã ngã xuống'; $('endP').textContent = `Tầng ${L.floor} · Hạ ${kills} quái · nhặt ${P.gold} vàng, kho có ${bank()} vàng${lured ? ` · ${lured} vừa ghé vườn` : ''} · ${Math.floor(clock / 60)} phút ${Math.floor(clock % 60)} giây${win ? '. Ván sau bạn được cầm Hắc Vương kiếm' : ''}`; show('sEnd'); }
 // Hạ Hắc Kỵ Vương thì ván kế tiếp cầm kiếm của hắn
 function arm() { if (!trophy) return; trophy = false; P.guns[0] = 'dark'; P.cur = 0; hold(); hudSlow(); say('Bạn mang theo Hắc Vương kiếm'); }
 function play() { startAudio(); finishRun(); firstCard = null; phase = 'play'; newGame(); arm(); if (saved) { const { f, p } = saved; saved = null; cls = clamp(N(p.cls) | 0, 0, CLASS.length - 1); Object.assign(P, p); dress(); loadFloor(clamp(N(f, 1) | 0, 1, LAST)); } else useUp(); $('hud').hidden = false; show(null); state = 'play'; }
@@ -1388,10 +1531,11 @@ function dome(u, on, dt) {
   if (!d.visible) { d.visible = true; d.t = 0; } d.t += dt; const left = u === P ? P.guard : SHIELD.t - d.t, R = SHIELD.R * Math.min(1, .25 + d.t / .15 * .75), [a, r, f] = d.children, k = left < 1 ? .55 + .45 * Math.sin(d.t * 28) : 1;
   a.scale.set(R, R * 1.12, R); a.material.uniforms.k.value = k; a.material.uniforms.t.value = d.t; r.scale.setScalar(R); r.material.opacity = .95 * k; f.scale.setScalar(R); f.material.opacity = .16 * k; if (Math.random() < dt * 14) { const q = rnd(0, TAU); spark(u.x + Math.sin(q) * R, .1, u.z + Math.cos(q) * R, 0xffe08a, 1, .2, .08, 3, .7); }
 }
+function bubbles(u, on) { const m = u.model; let b = m.bub; if (!on) { if (b) b.visible = false; return; } if (!b) { b = m.bub = new THREE.Mesh(ball(.95), new THREE.MeshBasicMaterial({ color: 0xffb0ec, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending })); b.position.y = .8; m.root.add(b); } b.visible = true; const k = Math.sin(time * 4) * .04; b.scale.set(1 + k, 1 - k, 1 + k); }
 /* Nổi giận: cầm hai vũ khí, người đỏ rực, vòng lửa dưới chân, lửa dọc lưỡi vũ khí, bóng đỏ khi chạy */
 const bladeA = new THREE.Vector3(), bladeB = new THREE.Vector3();
 function fury(u, on, dt) {
-  const m = u.model; if (!m?.off) return; if (m.lip) m.lip.visible = !u.ride; m.hand.visible = !u.ride && (on || m.gun !== 'book' || !shots.some(s => s.by === u && s.shot === 'book' && s.t < .45));   // sách đang bay thì tay trống
+  const m = u.model; if (!m?.off) return; if (m.lip) m.lip.visible = !u.ride; m.hand.visible = !u.ride && (on || m.gun !== 'book' && !WEAPONS[m.gun]?.jar || !shots.some(s => s.by === u && (s.w?.jar || s.shot === 'book' && s.t < .45)));   // sách đang bay thì tay trống
   on = !!on; const gun = on ? m.gun : null;
   if (m.offGun !== gun) { m.offGun = gun; m.off.clear(); m.lip2?.removeFromParent(); m.lip2 = null; if (gun) { const o = wear(m, gun, true); if (o) m.off.add(o); } }
   if (m.dual && !on) { fx.smoke(u.x, u.z, 5, .9, 0x5a3a34, .45, .5); ring(u.x, u.z, 0xff5a30, 1.2, .3); } m.dual = on;
@@ -1470,7 +1614,7 @@ function mountFx(u, k, big) {
 const dash = () => { if (P.dashWait > 0) return; const m = Math.hypot(P.vx, P.vz); P.dx = m > 1 ? P.vx / m : Math.sin(P.aim); P.dz = m > 1 ? P.vz / m : Math.cos(P.aim); const M = P.mount && MOUNTS[P.mount.k]; P.dash = M ? M.dash : .2; P.dashMax = P.dashWait = P.dashCd * (M ? M.cd : 1) + (M ? M.dash : 0); if (M) { P.rammed = new Set(); if (P.mount.k === 'bull') sfx('stomp'); } sfx('dash'); };
 addEventListener('keydown', e => {
   if (e.target.id === 'inName' || $('how').open || $('mix').open) return; if (e.code === 'Escape') return pause(coop ? !overlay : state === 'play'); if (e.code === 'KeyM') return toggleMute(); if (state !== 'play' || overlay) return; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); keys.add(e.code); if (e.repeat || P.hp <= 0) return;
-  if (e.code === 'KeyR') pressReady(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyQ') swap(); if (e.code === 'KeyG') fuse(); if (e.code === 'Space') dash(); if (e.code === 'KeyF') rage();
+  if (e.code === 'KeyC') sipJar(); if (e.code === 'KeyR') pressReady(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyQ') swap(); if (e.code === 'KeyG') fuse(); if (e.code === 'Space') dash(); if (e.code === 'KeyF') rage();
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { if (coop) { keys.clear(); mouse.down = false; } else pause(true); });
 addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
@@ -1535,14 +1679,14 @@ function goHome() {
 function emit(...a) { if (coop) ev.push({ t: performance.now(), d: [++seq, ...a] }); }
 const before = (a, b) => a.j < b.j || a.j === b.j && a.peer < b.peer, N = (v, d = 0) => Number.isFinite(v) ? v : d;
 function startRun(epoch = coop.epoch + 1) { coop.host = true; coop.epoch = epoch; runId = Math.random().toString(36).slice(2, 7); phase = 'wait'; coop.ready = false; downT = 0; firstCard = null; blessing = null; finishRun(); newGame(0); arm(); gear(); show(null); overlay = false; state = 'play'; }
-function dropMate(m) { saddle(m, null); unpet(m); scene.remove(m.model.root); m.tag.remove(); m.row.remove(); mates.delete(m.peer); }
+function dropMate(m) { saddle(m, null); unpet(m); dropCrew(m); scene.remove(m.model.root); m.tag.remove(); m.row.remove(); mates.delete(m.peer); }
 function addMate(peer, d) {
   const el = (c, p) => { const e = document.createElement('div'); e.className = c; e.innerHTML = '<span></span><div class="bar"><i></i></div>'; p.append(e); return e; };
   const m = { mate: true, peer, name: String(d.n ?? '').slice(0, 14) || 'Hiệp sĩ', j: N(d.j), c: -1, r: .34, x: N(d.p[0]), z: N(d.p[1]), vx: 0, vz: 0, aim: 0, hp: 7, maxHp: 7, gun: -1, age: 0, side: 1, reach: 1, extra: 0, tag: el('tag', $('nums')), row: el('row panel', $('team')) };
   m.tag.firstChild.textContent = m.row.firstChild.textContent = m.name; m.seen = d.ev?.at(-1)?.[0] ?? 0; mates.set(peer, m); say(`${m.name} đã vào đội`); return m;
 }
 function readMate(m, d) {
-  const p = d.p, hp0 = m.hp; m.tx = N(p[0]); m.tz = N(p[1]); m.vx = N(p[2]); m.vz = N(p[3]); m.aim = N(p[4]); m.hp = N(p[5]); m.maxHp = N(p[6], 7); m.rage = p[8] & 1; m.dash = p[8] & 2; m.charge = p[8] & 4; m.guard = p[8] & 8; m.rd = d.rd; m.ready = d.rdy === 1; if (d.sd !== m.sd) { m.sd = d.sd; m.x = m.tx; m.z = m.tz; } m.j = N(d.j);
+  const p = d.p, hp0 = m.hp; m.tx = N(p[0]); m.tz = N(p[1]); m.vx = N(p[2]); m.vz = N(p[3]); m.aim = N(p[4]); m.hp = N(p[5]); m.maxHp = N(p[6], 7); m.rage = p[8] & 1; m.dash = p[8] & 2; m.charge = p[8] & 4; m.guard = p[8] & 8; m.tiny = p[8] & 16; m.aid = p[8] & 32; m.crewN = clamp(N(p[11]) | 0, 0, 255); m.rd = d.rd; m.ready = d.rdy === 1; if (d.sd !== m.sd) { m.sd = d.sd; m.x = m.tx; m.z = m.tz; } m.j = N(d.j);
   if (m.hp < hp0) { m.flash = 1; if (m.hp <= 0) say(`${m.name} đã gục, đến cứu!`); }
   const c = clamp(N(d.c) | 0, 0, 3), k = clamp(N(d.cl) | 0, 0, CLASS.length - 1), gun = clamp(N(p[7]) | 0, 0, NK.length - 1);
   if (c !== m.c || k !== m.cls) { if (m.model) scene.remove(m.model.root); m.c = c; m.cls = k; m.model = knight(c, k); m.gun = -1; m.row.style.borderColor = m.tag.style.color = '#' + TEAM[c].ring.toString(16).padStart(6, '0'); }
@@ -1558,6 +1702,7 @@ function hear(m, [, type, ...a]) {
   if (type === 'b') { if (a[1] === L.floor && L.all[a[0]]) removeProp(L.all[a[0]]); return; }
   if (type === 'y') { const [x, y, z] = a.map(i => WK[i]); if (z && x && y && state === 'play' && m.sd === L.seed) fuseFx(m, x, y, z); return; }
   if (type === 'k') { const k = MK[a[0]]; if (k && state === 'play' && m.sd === L.seed) { Object.assign(m, { x: N(a[2]), z: N(a[3]), aim: N(a[4]), extra: clamp(N(a[5]), 0, 8) }); mountFx(m, k, a[1] ? 1 : 0); } return; }
+  if (type === 'p') { const B = POTION[a[0]]; if (B && m.sd === L.seed && state === 'play') { gulp(m, B); } return; }
   if (type === 'g') { if (m.sd === L.seed && state === 'play') armorBurst(N(a[0]), N(a[1])); return; }
   if (type === 'r') { if (m.sd === L.seed) skillFx(m, a[0], a.slice(1)); return; }
   if (coop.host) {
@@ -1612,13 +1757,13 @@ function netTick(dt) {
 }
 function send() {
   if (!coop) return; const now = performance.now(); ev = ev.filter(e => now - e.t < 1200);
-  const o = { n: coop.name, j: coop.j, c: coop.c, k: coop.k, z: document.hidden ? 1 : 0, rd: P.rd ?? '', rdy: coop.ready ? 1 : 0, sd: L.seed, cl: P.cls, p: [r2(P.x), r2(P.z), r2(P.vx), r2(P.vz), r2(P.aim), P.hp, P.maxHp, NK.indexOf(P.model.gun), (P.rage > 0 ? 1 : 0) + (P.dash > 0 ? 2 : 0) + (P.charge > .08 ? 4 : 0) + (P.guard > 0 ? 8 : 0), P.mount ? MK.indexOf(P.mount.k) + 1 : 0, PK.indexOf(save.pet) + 1], ev: ev.map(e => e.d), w: coop.host ? world() : null };
+  const o = { n: coop.name, j: coop.j, c: coop.c, k: coop.k, z: document.hidden ? 1 : 0, rd: P.rd ?? '', rdy: coop.ready ? 1 : 0, sd: L.seed, cl: P.cls, p: [r2(P.x), r2(P.z), r2(P.vx), r2(P.vz), r2(P.aim), P.hp, P.maxHp, NK.indexOf(P.model.gun), (P.rage > 0 ? 1 : 0) + (P.dash > 0 ? 2 : 0) + (P.charge > .08 ? 4 : 0) + (P.guard > 0 ? 8 : 0) + (P.bTiny > 0 ? 16 : 0) + (P.hp <= 0 && savers().length ? 32 : 0), P.mount ? MK.indexOf(P.mount.k) + 1 : 0, PK.indexOf(save.pet) + 1, crewCode()], ev: ev.map(e => e.d), w: coop.host ? world() : null };
   while (!fits(o) && o.ev.length) o.ev.shift(); coop.room.presence(o).catch(() => { });
 }
 document.addEventListener('visibilitychange', send);
 
 /* ========== CHẠY ========== */
-icons = weaponIcons(WK, { ...Object.fromEntries(PLANT.map((_, k) => ['cay' + k, () => prop.crop(k, 2)])), ...Object.fromEntries(FERT.map((_, f) => ['phan' + f, () => prop.loot('bag' + f)])), binh: () => prop.loot('can') }); newGame(); { let i = 0; try { i = clamp(+localStorage.getItem('hiepsi-lop') | 0, 0, CLASS.length - 1); } catch { } choose(i); } mouse.x = innerWidth / 2; mouse.y = innerHeight * .8;
+icons = weaponIcons(WK, { ...Object.fromEntries(PLANT.map((_, k) => ['cay' + k, () => prop.crop(k, 2)])), ...Object.fromEntries(FERT.map((_, f) => ['phan' + f, () => prop.loot('bag' + f)])), binh: () => prop.loot('can'), xeng: () => prop.shovel(), lorong: () => prop.vial(undefined, false, true), lorongto: () => prop.vial(undefined, true, true), ...Object.fromEntries(POTION.map((B, k) => ['lo' + k, () => prop.vial(B.col, B.big)])), ...Object.fromEntries(MK.map((_, i) => ['trung' + i, () => prop.egg(i)])), ...Object.fromEntries([0, 1, 2, 3].map(k => ['ban' + k, () => prop.critter(k)])) }); icons.ban4 = faces[0]; icons.ban5 = faces[1]; newGame(); { let i = 0; try { i = clamp(+localStorage.getItem('hiepsi-lop') | 0, 0, CLASS.length - 1); } catch { } choose(i); } mouse.x = innerWidth / 2; mouse.y = innerHeight * .8;
 let last = performance.now(), acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(Math.max(now - last, 0) / 1000, .1); last = now; if (coop) { stop = slow = 0; coop.acc += dt; if (coop.acc >= .05) { const t = coop.acc; coop.acc = 0; netTick(t); } } if (state === 'pause' || state === 'pick') return renderer.render(scene, camera);
@@ -1632,4 +1777,4 @@ const boot = d => { if (d?.f) { saved = d; $('bPlay').textContent = `Chơi tiế
 hot?.snapshot?.(() => { if (coop || !['play', 'pause', 'pick'].includes(state)) return {}; const p = {}; for (const k in P) if (typeof P[k] === 'number' || k === 'guns') p[k] = P[k]; return { f: L.floor, p }; });
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 // Dùng để thử nghiệm trong console
-window.game = { FERT, tend, harvest, feed, play, toHall, PETS, PLANT, get save() { return save; }, edit, bank, flush, near, useUp, finishRun, openShop, closeShop, end, get shopOn() { return shopOn; }, get pickN() { return blessing; }, collect, lift, forged, lockable, lightPath, ELITE, eliteKind, armKeg, land, mark, volley, get chains() { return chains; }, get kegs() { return kegs; }, drop, addChest, openChest, BUFFS, thirsty, get pickups() { return pickups; }, icons: () => icons, MOUNTS, placeMount, mountUp, dismount, mountHit, swap: () => swap(), dash: () => dash(), MIX, mix, fuse, interact, slotFor, mixList, strike, RAR, randomWeapon, LAST, THEMES, BOSS, ACTS, ENEMIES, POOL, get zoneKinds() { return ZONE; }, draw: true, camera, touch, choose, summon, spawn, thing, addZone, rage, breakProp, WEAPONS, CLASS, get zones() { return zones; }, get bombs() { return bombs; }, get marks() { return marks; }, get walls() { return walls; }, get boss() { return boss; }, pressReady, volleyFx, renderer, fx, boom, cfg, skillFx, volleyFx, renderer, get spawns() { return spawns; }, get coop() { return coop; }, get mates() { return mates; }, get arena() { return arena; }, get phase() { return phase; }, get clock() { return clock; }, enter, goHome, hitPlayer, get P() { return P; }, get L() { return L; }, get enemies() { return enemies; }, get shots() { return shots; }, get things() { return things; }, get state() { return state; }, get room() { return room; }, mouse, keys, step, visuals, coach, loadFloor, hurt, interact, attack, hold, hudSlow, play, render: () => renderer.render(scene, camera), info: () => renderer.info.render, toScreen };
+window.game = { POTION, sipJar, jarOut, ALLY, LAND, MAT, setCrew, invite, hurtAlly, farmed, FERT, tend, harvest, feed, play, toHall, PETS, PLANT, get save() { return save; }, edit, bank, flush, near, useUp, finishRun, openShop, closeShop, end, get shopOn() { return shopOn; }, get pickN() { return blessing; }, collect, lift, forged, lockable, lightPath, ELITE, eliteKind, armKeg, land, mark, volley, get chains() { return chains; }, get kegs() { return kegs; }, drop, addChest, openChest, BUFFS, thirsty, get pickups() { return pickups; }, icons: () => icons, MOUNTS, placeMount, mountUp, dismount, mountHit, swap: () => swap(), dash: () => dash(), MIX, mix, fuse, interact, slotFor, mixList, strike, RAR, randomWeapon, LAST, THEMES, BOSS, ACTS, ENEMIES, POOL, get zoneKinds() { return ZONE; }, draw: true, camera, touch, choose, summon, spawn, thing, addZone, rage, breakProp, WEAPONS, CLASS, get zones() { return zones; }, get bombs() { return bombs; }, get marks() { return marks; }, get walls() { return walls; }, get boss() { return boss; }, pressReady, volleyFx, renderer, fx, boom, cfg, skillFx, volleyFx, renderer, get spawns() { return spawns; }, get coop() { return coop; }, get mates() { return mates; }, get arena() { return arena; }, get phase() { return phase; }, get clock() { return clock; }, enter, goHome, hitPlayer, get P() { return P; }, get L() { return L; }, get enemies() { return enemies; }, get shots() { return shots; }, get things() { return things; }, get state() { return state; }, get room() { return room; }, mouse, keys, step, visuals, coach, loadFloor, hurt, interact, attack, hold, hudSlow, play, render: () => renderer.render(scene, camera), info: () => renderer.info.render, toScreen };
