@@ -170,6 +170,7 @@ export const M = {
 
 /* ---------- vũ khí: phía trước là trục -Y của bàn tay ---------- */
 export const weaponModel = {
+  fist() { },   // tay không: chẳng cầm gì
   hammer(g) {
     put(g, cyl(.04, .04, 1.15), M.wood, 0, -.42); put(g, box(.6, .32, .32, .05), M.dark, 0, -1);
     for (const s of [-1, 1]) put(g, box(.09, .38, .38, .04), M.gold, s * .27, -1);
