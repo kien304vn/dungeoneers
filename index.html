@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Dungeoneers</title>
-<meta name="claude:search" content="Game hành động 3D góc nhìn từ trên xuống, bối cảnh hầm ngục trung cổ, kiểu Soul Knight. Một đến bốn người cùng vượt sáu tầng ngẫu nhiên, dọn phòng, nhặt vũ khí, chọn một trong bốn nhân vật có chiêu riêng, cứu đồng đội và hạ sáu trùm, cuối cùng là Hắc Kỵ Vương. Chơi bằng chuột và bàn phím hoặc màn hình cảm ứng. Co-op dungeon crawler, roguelike shooter.">
+<meta name="claude:search" content="Game hành động 3D góc nhìn từ trên xuống, bối cảnh hầm ngục trung cổ, kiểu Soul Knight. Một đến bốn người cùng vượt sáu tầng ngẫu nhiên, dọn phòng, nhặt vũ khí, chọn một trong năm nhân vật có chiêu riêng, cứu đồng đội và hạ sáu trùm, cuối cùng là Hắc Kỵ Vương. Chơi bằng chuột và bàn phím hoặc màn hình cảm ứng. Co-op dungeon crawler, roguelike shooter.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -15,7 +15,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 #warp{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at center,#f4fbff,#8fdcff 18%,#6a45ff 50%,#1b0a45)}
 #plab{position:absolute;left:0;top:0;padding:6px 14px;font-size:17px;font-weight:bold;white-space:nowrap;border-color:#8f7bff;color:#d9f6ff;background:#1b1236e8}#plab.off{border-color:#6d5636;color:#d8c9ac;background:#1d1822e8}
 #wait{position:absolute;right:16px;top:16px;width:292px;padding:12px 14px;display:grid;gap:9px;pointer-events:auto}#wait h3{font-size:20px;color:#f3d489}#wait p{font-size:14px;line-height:1.4;color:#d8c9ac}#wRows{display:grid;gap:5px}#wRows div{display:flex;gap:8px;align-items:center;padding:5px 9px;font-size:15px;background:#0c0a0e;border-left:4px solid #444;border-radius:3px}#wRows b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#wRows span{font-size:13px;color:#c9b58f}#wRows .ok{color:#7be07b;font-weight:bold}#wRows .free{color:#8d8290}
-#wCls{display:grid;grid-template-columns:1fr 1fr;gap:6px}#wCls button{padding:5px 0;font-size:14px;background:#2a2230;color:#f0e6d2;border-color:#6d5636;box-shadow:none}#wCls button[aria-pressed=true]{background:#7a2f28;border-color:#f3c65a}#bInvite{padding:8px;font-size:15px;background:#1f3a2c;color:#e9f7e4;border-color:#6fbf73;box-shadow:none}#bReady{padding:11px 8px;font-size:18px}#bReady.on{background:#4f9a4a;border-color:#a8e59f;color:#0d1f0c;box-shadow:0 4px 0 #2b5a28}
+#wCls{display:grid;grid-template-columns:1fr 1fr;gap:6px}#wCls button{padding:5px 0;font-size:14px;background:#2a2230;color:#f0e6d2;border-color:#6d5636;box-shadow:none}#wCls button:nth-child(5){grid-column:1/-1}#wCls button[aria-pressed=true]{background:#7a2f28;border-color:#f3c65a}#bInvite{padding:8px;font-size:15px;background:#1f3a2c;color:#e9f7e4;border-color:#6fbf73;box-shadow:none}#bReady{padding:11px 8px;font-size:18px}#bReady.on{background:#4f9a4a;border-color:#a8e59f;color:#0d1f0c;box-shadow:0 4px 0 #2b5a28}
 .waiting #map,.waiting #floor,.waiting #solo,.waiting #team .row,.waiting #pad button:not(#tMenu){display:none}.waiting #pad #tMenu{right:auto;left:16px;top:152px}
 @media(max-height:480px){#wait{top:8px;right:8px;gap:5px;padding:8px 10px}#wait p{display:none}#wRows{gap:3px}#wRows div{padding:3px 8px;font-size:14px}#bReady{padding:8px}}
 #fury{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(255,40,10,.5))}
@@ -58,7 +58,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 #pad .ring{position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1turn),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px))}
 #pad .sec{position:absolute;inset:0;display:grid;place-items:center;font-size:27px;font-weight:700;color:#fff;text-shadow:0 0 4px #000,0 2px 4px #000}
 #tRage,#tDash{--p:1;--c:#8fd8ff}#pad .wait{color:#d8cdb8}#pad .wait svg{opacity:.25}#pad #tDash.wait svg{opacity:.4}#pad #tRage.wait{--c:#b9ab90}
-#pad #tRage.set{color:#ffd76a;--c:#ffd76a;box-shadow:0 0 16px #ffc23a99;animation:set .45s ease-out}#pad #tRage.on{color:#ff6a3c;--c:#ff4a22;background:#4a120ccc;box-shadow:0 0 20px #ff3a18}#pad #tRage.on svg{opacity:.35}
+#pad #tRage.set{color:#ffd76a;--c:#ffd76a;box-shadow:0 0 16px #ffc23a99;animation:set .45s ease-out}#pad #tRage.on{color:#ff6a3c;--c:#ff4a22;background:#4a120ccc;box-shadow:0 0 20px #ff3a18}#pad #tRage[data-k="4"].on{color:#ffe9a8;--c:#ffd76a;background:#4a3a10cc;box-shadow:0 0 20px #ffc23a}#pad #tRage.on svg{opacity:.35}
 @keyframes set{0%{transform:scale(1)}35%{transform:scale(1.22)}}
 #pad .mp{position:absolute;right:4px;bottom:4px;min-width:24px;padding:0 5px;border-radius:12px;font-size:13px;line-height:22px;color:#cfe3ff;background:#23467fe6}#pad .mp:empty{display:none}
 #pad .key{position:absolute;left:50%;top:-7px;transform:translateX(-50%);padding:0 6px;border-radius:5px;font-size:11px;line-height:17px;font-weight:600;white-space:nowrap;color:#2b1a08;background:#eadcbb}#pad #tRage .key{top:auto;bottom:-7px}#pad #tSwap .key{left:auto;right:-6px;transform:none}.touch #pad .key{display:none}
@@ -78,7 +78,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 #sMenu{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:max(26px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));overflow:auto;background:linear-gradient(#0d0b10d9,#0d0b1000 26%,#0d0b1000 50%,#0d0b10e6 74%)}
 #sMenu h1{font:600 clamp(46px,12.5vw,68px)/.95 "Grenze Gotisch","Palatino Linotype",serif;color:#f7dc97;text-shadow:0 3px 0 #59361a,0 6px 26px #000}
 #menu{width:min(100%,440px);display:grid;gap:14px;text-align:left}
-#classes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#classes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #classes button{display:grid;justify-items:center;gap:4px;padding:6px 2px 9px;font-size:14px;font-weight:600;color:#cfc3ae;background:#1d1822e6;border:2px solid #3d3345;border-radius:10px;box-shadow:none}
 #classes img{width:58px;height:58px;opacity:.72}#classes button:hover{background:#2c2433}
 #classes button[aria-pressed=true]{background:#6e2a25;border-color:#f3c65a;color:#fff}#classes button[aria-pressed=true] img{opacity:1}
