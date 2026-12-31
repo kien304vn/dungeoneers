@@ -8,7 +8,7 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // Mỗi tầng một khu. decor: vật nhỏ trên sàn, top: vật trên tường. lamp: màu đèn. Khu tự nhiên không có thảm và cờ
 const CASTLE = { ground: 'floor', side: 'brick', top: 'top', pillar: 'pillar', wallUp: 'bonewall', spike: 'bonespike', lamp: 0xff8a30, sun: 0xffe2b0, sky: 0xcfd8ff, earth: 0x6b5442, light: 2.8, back: 0x0d0b10 };
 export const THEMES = [
-  { ...CASTLE, ban: ['ban_blue'], near: ['candles', 'keg'], name: 'Phòng chờ', floor: 0xc0ab8c, wall: 0x8c8296, rug: ['#28497c', '#14243f'] },
+  { ...CASTLE, ban: ['ban_blue'], near: ['candles', 'keg'], name: 'Sảnh hiệp sĩ', ground: 'plank', floor: 0xffe6c8, wall: 0xa8907c, rug: ['#8f2b2b', '#4e1518'] },
   { ...CASTLE, ban: ['ban_red', 'ban_red2'], near: ['candles', 'keg', 'rubble', 'stackbox'], trap: ['saw'], tile: ['boost'], name: 'Hầm lâu đài', floor: 0xb9b2ae, wall: 0x9a94a6, rug: ['#8f2b2b', '#4e1518'] },
   { ...CASTLE, ban: ['ban_green'], near: ['grave1', 'grave2', 'coffin', 'skullcandle', 'grave1'], trap: ['totem'], tile: ['bog', 'web'], tomb: true, name: 'Mộ cổ rêu phong', floor: 0x9db08e, wall: 0x7d9080, rug: ['#2f6b4c', '#173527'] },
   { wild: 'forest', trap: ['snare'], tile: ['bog', 'web'], name: 'Rừng nguyền', ground: 'grass', side: 'hedge', top: 'moss', floor: 0xc9d2b4, wall: 0xb4c8a0, pillar: 'trunk', wallTop: ['pine1', 'pine2', 'oak1', 'dead3'], decor: ['fern', 'rock1'], torch: 'shroomlamp', wallUp: 'rootwall', spike: 'rootspike', lamp: 0x6dffb0, sun: 0xfff0b8, sky: 0xd4f0d0, earth: 0x4e6a3a, light: 2.7, back: 0x0a120c, ring: ['rgba(72,60,40,.6)', '#b8d86a'] },
@@ -22,7 +22,7 @@ export const idx = (x, z) => z * MW + x;
 const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 function layout(floor, R) {
-  if (!floor) return [{ gx: 1, gz: 1, type: 'start', cx: 3 + PX + 13, cz: 3 + PZ + 11, links: [], gates: [], seen: true, hw: 7, hh: 5, done: true }];   // tầng 0: phòng chờ
+  if (!floor) return [{ gx: 1, gz: 1, type: 'start', cx: 3 + PX + 13, cz: 3 + PZ + 11, links: [], gates: [], seen: true, hw: 11, hh: 8, done: true }];   // tầng 0: sảnh hai tầng
   const pick = a => a[Math.floor(R() * a.length)];
   for (;;) {
     const path = [[Math.floor(R() * G), Math.floor(R() * G)]], has = (x, z) => path.some(p => p[0] === x && p[1] === z);
@@ -49,6 +49,7 @@ function layout(floor, R) {
   }
 }
 
+export const GAC = .75;                              // sàn gác của sảnh cao bao nhiêu
 const padGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 export function buildLevel(floor, scene, seed) {
   const R = seeded(seed), choose = a => a[Math.floor(R() * a.length)];
@@ -96,7 +97,7 @@ export function buildLevel(floor, scene, seed) {
   const side = new THREE.MeshStandardMaterial({ map: surface(theme.side), bumpMap: surface(theme.side), bumpScale: 2, color: theme.wall, roughness: .9 });
   const top = new THREE.MeshStandardMaterial({ map: surface(theme.top), color: theme.wall, roughness: .9 });
   const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1.5, 1), [side, side, top, top, side, side], wall.length), mx = new THREE.Matrix4(), c = new THREE.Color();
-  wall.forEach(([x, z, d], i) => { mx.makeTranslation(x, .75 + (d > 1 ? rnd(-.05, .02) : .04), z); wm.setMatrixAt(i, mx); wm.setColorAt(i, c.setScalar([0, 1.12, .62, .36, .18][d] * rnd(.94, 1.05))); });
+  wall.forEach(([x, z, d], i) => { { const tall = !floor && z < rooms[0].cz - rooms[0].hh ? 1.7 : 1; mx.makeScale(1, tall, 1).setPosition(x, .75 * tall + (d > 1 ? rnd(-.05, .02) : .04), z); } wm.setMatrixAt(i, mx); wm.setColorAt(i, c.setScalar([0, 1.12, .62, .36, .18][d] * rnd(.94, 1.05))); });
   wm.castShadow = wm.receiveShadow = true; root.add(wm);
 
   // Vẽ theo lô: hàng trăm cây, băng, đá chỉ tốn vài lần vẽ
@@ -105,16 +106,26 @@ export function buildLevel(floor, scene, seed) {
     const tops = theme.wallTop.map(() => []); for (const [x, z, d] of wall) { const south = at(x, z - 1) || at(x, z - 2) || at(x, z - 3); if (d > 3 || south || Math.random() > (d === 1 ? .16 : .3)) continue; tops[Math.floor(Math.random() * tops.length)].push([x + rnd(-.25, .25), 1.42, z + rnd(-.25, .25), rnd(.7, 1.1) * (d === 1 ? .7 : 1)]); }
     theme.wallTop.forEach((n, i) => crowd(n, tops[i]));
   }
+  // Sảnh: gác gỗ phía bắc, hai cầu thang hai bên, thảm đỏ chạy từ cửa tới cổng
+  const hall = r => {
+    const { cx, cz } = r, wood = new THREE.MeshStandardMaterial({ map: surface('plank'), roughness: .8, color: 0xf2cfa6 }), stone = new THREE.MeshStandardMaterial({ map: surface('brick'), color: 0xa8907c, roughness: .9 }); own.push(wood, stone);
+    const face = (w, h, x, y, z, m, flatly) => { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 4, u.getY(i) * h / (flatly ? 4 : 1.5)); if (flatly) g.rotateX(-Math.PI / 2); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.receiveShadow = true; root.add(o); own.push(g); return o; };
+    face(23, 3, cx, GAC, cz - 7, wood, true); face(13, 1, cx, GAC, cz - 5, wood, true); face(13, GAC, cx, GAC / 2, cz - 4.5, stone); for (const a of [-1, 1]) { face(2, 1, cx + a * 10.5, GAC, cz - 5, wood, true); face(2, GAC, cx + a * 10.5, GAC / 2, cz - 4.5, stone); add(prop.stairs(3, GAC, 2), cx + a * 8, cz - 5.5); for (const [len, x] of [[4.2, 4.4], [2, 10.5]]) { const o = add(prop.rail(len), cx + a * x, cz - 4.62); o.position.y = GAC; } for (const s of [-1, 1]) { const o = add(prop.rail(1), cx + a * 8 + s * 1.54, cz - 5); o.position.y = GAC; o.rotation.y = Math.PI / 2; } }
+    for (let x = -11; x <= 11; x++) if (Math.abs(Math.abs(x) - 8) > 1) fixed.add(idx(cx + x, cz - 5)); for (const x of [-10, -6, 6, 10]) fixed.add(idx(cx + x, cz - 4));
+    const rug = (w, h, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: rugTex(...theme.rug), roughness: 1 })); own.push(m.geometry, m.material.map, m.material); m.rotation.x = -Math.PI / 2; m.position.set(cx + x, .015, cz + z); m.receiveShadow = true; root.add(m); return m; }; rug(6, 9.5, 0, 3.4);
+    { const g = rug(20, 1.3, 0, -7); g.position.y = GAC + .012; }
+    for (const [n, x, z] of [['barrel', -11, -3], ['stackbox', 11, -3], ['keg', -11, 1], ['candles', 11, 1], ['candles', -11, 5], ['stackbox', 6, 8], ['barrel', 11, 8]]) { add(prop.decor(n), cx + x, cz + z); fixed.add(idx(cx + x, cz + z)); }
+  };
   const small = [], pads = [];
   for (const r of rooms) {
     const zN = r.cz - r.hh - .5;                    // mặt tường phía bắc
     for (let x = r.cx - r.hw + 1; x < r.cx + r.hw; x++) if (!at(x, r.cz - r.hh - 1)) {
       const k = Math.abs(x - r.cx);
-      if (k % 6 === 3) { const t = add(theme.torch ? prop.lamp(theme.torch) : prop.torch(), x, zN); torches.push({ x, z: zN + .35, o: t }); }
-      else if (!wild && k % 6 === 5 && k < r.hw) add(prop.banner(theme.ban[Math.floor(k / 6) % theme.ban.length]), x, zN);
+      if (k % 6 === 3) { const t = add(theme.torch ? prop.lamp(theme.torch) : prop.torch(), x, zN); t.position.y = floor ? 0 : GAC; torches.push({ x, z: zN + .35, o: t }); }
+      else if (!wild && k % 6 === 5 && k < r.hw) add(prop.banner(theme.ban[Math.floor(k / 6) % theme.ban.length]), x, zN).position.y = floor ? 0 : GAC;
       if (!wild && r.type !== 'start' && k % 3 === 1 && Math.random() < .55) { const o = add(prop.decor(theme.near[Math.floor(Math.random() * theme.near.length)]), x, zN + .42); o.scale.setScalar(.85); o.rotation.y = rnd(-.15, .15); }
     }
-    if (r.type !== 'fight') {
+    if (!floor) hall(r); else if (r.type !== 'fight') {
       const w = r.type === 'boss' ? 8 : 5, m = new THREE.Mesh(new THREE.PlaneGeometry(w, wild ? w : w * .75), new THREE.MeshStandardMaterial({ map: wild ? circleTex(...theme.ring) : rugTex(...theme.rug), roughness: 1, transparent: !!wild, depthWrite: !wild })); own.push(m.geometry, m.material.map, m.material);
       m.rotation.x = -Math.PI / 2; m.position.set(r.cx, .015, r.cz); m.receiveShadow = true; root.add(m);
     }
@@ -156,7 +167,7 @@ export function buildLevel(floor, scene, seed) {
       }
       if (wild) for (let i = 0; i < 14; i++) { const e = i % 2 ? [rnd(-r.hw, r.hw), Math.sign(rnd(-1, 1)) * (r.hh - rnd(-.2, .7))] : [Math.sign(rnd(-1, 1)) * (r.hw - rnd(-.2, .7)), rnd(-r.hh, r.hh)], x = r.cx + e[0], z = r.cz + e[1], c = idx(Math.round(x), Math.round(z)); if (!props.has(c) && !lava.has(c) && !ice.has(c) && !tiles.has(c) && !fixed.has(c)) small.push([x, 0, z, rnd(.6, 1)]); }
       else for (let i = 0; i < 3; i++) add(prop.bones(), r.cx + rnd(-r.hw + 1, r.hw - 1), r.cz + rnd(-r.hh + 1, r.hh - 1));
-    } else for (const a of [-1, 1]) { block('barrel', r.cx + a * r.hw, r.cz + r.hh); block(choose(['crate', 'barrel']), r.cx + a * r.hw, r.cz - r.hh); }
+    } else if (floor) for (const a of [-1, 1]) { block('barrel', r.cx + a * r.hw, r.cz + r.hh); block(choose(['crate', 'barrel']), r.cx + a * r.hw, r.cz - r.hh); }
   }
 
   if (wild) theme.decor.forEach((n, i) => crowd(n, small.filter((_, k) => k % 3 === 2 === (i === 1)).map(([x, y, z, s]) => [x, y, z, i ? s * .6 : s])));
@@ -193,6 +204,7 @@ export function buildLevel(floor, scene, seed) {
       return hit;
     },
     sees(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / .3); for (let i = 1; i < n; i++) if (L.solid(Math.round(a.x + (b.x - a.x) * i / n), Math.round(a.z + (b.z - a.z) * i / n))) return false; return true; },
+    lift: floor ? null : (x, z) => { const dx = Math.abs(x - rooms[0].cx), dz = z - rooms[0].cz; return dz <= -5.5 ? GAC : dz < -3.5 && Math.abs(dx - 8) < 1.6 ? GAC * (-3.5 - dz) / 2 : 0; },   // độ cao mặt sàn, chỉ sảnh có gác
     roomAt(x, z, m = 0) { return rooms.find(r => Math.abs(x - r.cx) <= r.hw + .5 - m && Math.abs(z - r.cz) <= r.hh + .5 - m); },
     // Bản đồ khoảng cách tới người chơi để quái đi vòng vật cản
     flow: new Int16Array(MW * MH),
