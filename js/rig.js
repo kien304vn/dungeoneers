@@ -29,17 +29,24 @@ function sample(c, k, out, mask) {                    // k: 0..1. mask: chỉ gh
 
 /* ---------- hình ---------- */
 const geos = new Map();
-function geometry(kind, team, robe) {               // robe: nhuộm cả áo trên người, không chỉ áo choàng
-  const key = kind + (team ?? '') + (robe ?? ''); if (geos.has(key)) return geos.get(key); const d = CAST[kind].g, g = new THREE.BufferGeometry(), c = Float32Array.from(raw(d.c, Uint8Array), v => (v / 255) ** 2.2);
+// Nhuộm theo nhóm màu của mẫu: skin da, hair tóc, light vải sáng, grey giáp sắt, leather da thuộc, gold vải vàng, green, violet
+const VREF = { skin: .92, hair: .6, light: .86, grey: .54, leather: .63, gold: .7, green: .46, violet: .43 };
+function hue(r, g, b, onHead) {
+  const v = Math.max(r, g, b), d = v - Math.min(r, g, b), s = v ? d / v : 0; if (v < .2) return; const h = !d ? 0 : 60 * (v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  if (s < .22) return h > 20 && h < 75 && v > .5 ? 'light' : 'grey'; if (h > 130 && h < 180 && s > .6) return 'green'; if (h > 225 && h < 270) return 'violet'; if (h > 8 && h < 40 && v > .82) return 'skin'; if (h > 36 && h < 56) return 'gold'; if (h > 5 && h < 32) return onHead ? 'hair' : 'leather';
+}
+function geometry(kind, team, robe, dye) {               // robe: nhuộm cả áo trên người, không chỉ áo choàng
+  const key = kind + (team ?? '') + '/' + (robe ?? '') + (dye ? JSON.stringify(dye) : ''); if (geos.has(key)) return geos.get(key); const d = CAST[kind].g, g = new THREE.BufferGeometry(), c = Float32Array.from(raw(d.c, Uint8Array), v => (v / 255) ** 2.2);
   if (team !== undefined) { const t = new THREE.Color(team); for (let i = 0; i < c.length; i += 3) if (c[i] > c[i + 1] * 2.6 && c[i] > c[i + 2] * 2.2 && c[i] > .12) { const l = c[i] * 1.5; c[i] = t.r * l; c[i + 1] = t.g * l; c[i + 2] = t.b * l; } }   // áo choàng đỏ đổi theo màu đội
+  if (dye) { const o = raw(d.c, Uint8Array), J = raw(d.j, Uint8Array), W = raw(d.w, Uint8Array), hd = RIG[CAST[kind].rig].names.indexOf('head'), t = Object.fromEntries(Object.entries(dye).map(([k, x]) => [k, new THREE.Color(x)])); for (let v = 0; v < c.length / 3; v++) { const i = v * 3; let k = 0; for (let n = 1; n < 4; n++) if (W[v * 4 + n] > W[v * 4 + k]) k = n; const g = hue(o[i] / 255, o[i + 1] / 255, o[i + 2] / 255, J[v * 4 + k] === hd), q = t[g]; if (!q) continue; const l = Math.min(1.5, (Math.max(o[i], o[i + 1], o[i + 2]) / 255 / VREF[g]) ** 1.8); c[i] = q.r * l; c[i + 1] = q.g * l; c[i + 2] = q.b * l; } }
   if (robe !== undefined) { const t = new THREE.Color(robe), J = raw(d.j, Uint8Array), W = raw(d.w, Uint8Array), names = RIG[CAST[kind].rig].names; for (let v = 0; v < c.length / 3; v++) { let k = 0; for (let i = 1; i < 4; i++) if (W[v * 4 + i] > W[v * 4 + k]) k = i; const i = v * 3; if (/^(spine|chest|hips)$/.test(names[J[v * 4 + k]]) && Math.max(c[i], c[i + 1], c[i + 2]) < Math.min(c[i], c[i + 1], c[i + 2]) * 2.2) { const l = Math.min(1, .5 + c[i + 1] * 1.6); c[i] = t.r * l; c[i + 1] = t.g * l; c[i + 2] = t.b * l; } } }
   g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(raw(d.p, Int16Array), v => v / 2000), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(raw(d.n, Int8Array), v => v / 120), 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(raw(d.j, Uint8Array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(raw(d.w, Uint8Array), 4, true)); g.setIndex(new THREE.BufferAttribute(raw(d.i, Uint16Array), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3); geos.set(key, g); return g;
 }
 const base = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: 0 });
 const UP = /spine|chest|arm|wrist|hand|head|^Torso|Neck|Shoulder|Head|Arm/;
-export function makeRig(kind, scale, team, robe) {
-  const C = CAST[kind], R = RIG[C.rig], root = new THREE.Group(), yaw = new THREE.Group(), m = base.clone(), g = geometry(kind, team, robe), mesh = new THREE.SkinnedMesh(g, m), inv = [];
+export function makeRig(kind, scale, team, robe, dye) {
+  const C = CAST[kind], R = RIG[C.rig], root = new THREE.Group(), yaw = new THREE.Group(), m = base.clone(), g = geometry(kind, team, robe, dye), mesh = new THREE.SkinnedMesh(g, m), inv = [];
   const bones = R.names.map((n, i) => { const b = new THREE.Bone(), [x, y, z, a, s, d, w] = C.b[i]; b.name = n; inv.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(a, s, d, w), new THREE.Vector3(1, 1, 1)).invert()); return b; });
   R.par.forEach((p, i) => (p < 0 ? yaw : bones[p]).add(bones[i])); mesh.castShadow = mesh.receiveShadow = true; yaw.add(mesh); root.add(yaw); mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); mesh.boundingSphere = g.boundingSphere; root.scale.setScalar(scale);
   const u = { root, yaw, mesh, mats: [m], scale, rig: C.rig, kind, bones, at: {}, mask: R.names.map(n => UP.test(n)), armR: R.names.map(n => /(arm|wrist|hand|slot)\w*\.r$/.test(n)), armL: R.names.map(n => /(arm|wrist|hand|slot)\w*\.l$/.test(n)), flip: R.names.map((n, i) => { const o = R.names.indexOf(n.endsWith('.l') ? n.slice(0, -1) + 'r' : n.endsWith('.r') ? n.slice(0, -1) + 'l' : n); return o < 0 ? i : o; }), low: buf(bones.length), phase: Math.random(), fresh: true }; bones.forEach((b, i) => u.at[b.name] = i);
@@ -81,11 +88,13 @@ export function poseRig(u, dt) {
     if (sp > .5) { const a = wrap(Math.atan2(u.vx, u.vz) - u.aim), b = Math.abs(a); if (b > 2.2) { low = C('Walking_Backwards'); } else if (b > .95) low = C(a > 0 ? 'Running_Strafe_Left' : 'Running_Strafe_Right'); }
     const gun = m.gun, dual = !!m.dual, two = !dual && TWO.includes(gun), bow = !dual && BOW.includes(gun);
     if (u.ride) { low = C('Sit_Chair_Idle'); lk = loop(low); }   // ngồi trên lưng thú
+    else if (u.dash && u.blitz > 0) { low = C('Running_A'); lk = .28; face = Math.atan2(u.vx, u.vz); speed = 45; }   // lao tới chém, không lộn vòng
     else if (u.dash) { m.roll = (m.roll ?? 0) + dt / .24; low = C('Dodge_Forward'); lk = Math.min(1, m.roll); face = Math.atan2(u.vx, u.vz); speed = 45; } else m.roll = 0;
     u.kr = Math.max(0, (u.kr || 0) - dt * 6); u.kl = Math.max(0, (u.kl || 0) - dt * 6); m.rant = u.kick > .9 ? .5 : Math.max(0, (m.rant || 0) - dt);
     if (u.ride) { if (u.kick > .05) { up = C('1H_Ranged_Shoot'); uk = (1 - u.kick) * .35; speed = 34; } }   // chỉ tay ra lệnh cho thú, không cầm vũ khí
+    else if (u.blitz > 0) { up = C('1H_Melee_Attack_Slice_Horizontal'); uk = .3 + .4 * (1 - u.blitz / .34); speed = 45; } else if (u.claw > 0) { strike(C('1H_Melee_Attack_Slice_Diagonal')); left = (u.swingSide || 1) < 0; }
     else if (u.dash); else if (gun === 'lips') { if (m.rant > 0 && C('Taunt')) { up = C('Taunt'); uk = loop(up); } } else if (air) { low = C('Jump_Idle'); lk = loop(low); if (u.melee) { up = C('2H_Melee_Attack_Chop'); uk = .3; } }
-    else if (u.melee) { if (hitting >= 0 || wind > 0) { strike(C(STAB.includes(gun) ? '2H_Melee_Attack_Stab' : u.spin ? '2H_Melee_Attack_Spin' : dual || gun === 'fist' ? '1H_Melee_Attack_Slice_Diagonal' : two ? (u.swingSide || 1) > 0 ? '2H_Melee_Attack_Slice' : '2H_Melee_Attack_Chop' : (u.swingSide || 1) > 0 ? '1H_Melee_Attack_Slice_Diagonal' : '1H_Melee_Attack_Slice_Horizontal')); left = dual ? u.hnd === 2 : gun === 'fist' && (u.swingSide || 1) < 0; } else if (two) { up = C('2H_Melee_Idle'); uk = loop(up); } }
+    else if (u.melee) { if (hitting >= 0 || wind > 0) { strike(C(STAB.includes(gun) ? '2H_Melee_Attack_Stab' : u.spin ? '2H_Melee_Attack_Spin' : dual || gun === 'fist' || gun === 'claw' ? '1H_Melee_Attack_Slice_Diagonal' : two ? (u.swingSide || 1) > 0 ? '2H_Melee_Attack_Slice' : '2H_Melee_Attack_Chop' : (u.swingSide || 1) > 0 ? '1H_Melee_Attack_Slice_Diagonal' : '1H_Melee_Attack_Slice_Horizontal')); left = dual ? u.hnd === 2 : (gun === 'fist' || gun === 'claw') && (u.swingSide || 1) < 0; } else if (two) { up = C('2H_Melee_Idle'); uk = loop(up); } }
     else if (gun && !u.hero && !u.mate && !bow) { if (hitting >= 0) { up = C('Spellcast_Shoot'); uk = hitting * .5; speed = 34; } else if (wind > 0) { up = C('Spellcasting'); uk = loop(up); } }
     else if (gun && dual) pair = true;   // hai tay hai súng: mỗi tay giật riêng, xem bên dưới
     else if (gun) { up = C(bow ? '2H_Ranged_Aiming' : '1H_Ranged_Aiming'); uk = loop(up); speed = 30; if (hitting >= 0 || u.kick > .05) { up = C(bow ? '2H_Ranged_Shoot' : '1H_Ranged_Shoot'); uk = (hitting >= 0 && !u.hero && !u.mate ? hitting : 1 - u.kick) * .35; } }

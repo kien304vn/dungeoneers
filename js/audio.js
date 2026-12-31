@@ -65,6 +65,8 @@ export const SOUNDS = {
   block:    { t: 'Giáp đỡ đòn', g: 'warn', n: 3, len: .4, v: .72, max: 1, make: k => { k.ping(620, .36, .6); k.tone('sine', 150, 60, .16, .9); k.hiss('bandpass', 2400, 1200, .05, .8); } },
   down:     { t: 'Mình gục', g: 'warn', n: 1, len: 1.1, v: .8, duck: 1, make: k => { [293.7, 233.1, 174.6].forEach((f, i) => k.tone('triangle', f, f * .96, .5, .6, i * .17)); k.tone('sine', 90, 30, .9, .8); } },
   heart:    { t: 'Nhịp tim khi máu thấp', g: 'warn', n: 1, len: .42, v: .55, max: 1, make: k => { k.tone('sine', 72, 40, .13, 1); k.tone('sine', 62, 36, .16, .8, .19); } },
+  howl:     { t: 'Sói hú', g: 'act', n: 2, len: 1.25, v: .6, make: k => { k.tone('sawtooth', 210, 520, .35, .28, 0, .1); k.tone('sawtooth', 520, 330, .85, .3, .33, .02); k.tone('sine', 210, 520, .35, .5, 0, .1); k.tone('sine', 520, 330, .85, .6, .33, .02); k.hiss('bandpass', 700, 1100, .9, .12, .1); } },
+  soul:     { t: 'Gọi hồn', g: 'act', n: 2, len: 1, v: .6, make: k => { k.tone('sine', 420, 70, .8, .6); k.tone('triangle', 640, 96, .7, .3, .06); k.hiss('bandpass', 1800, 240, .8, .5); } },
   dash:     { t: 'Lướt', g: 'act', n: 3, len: .28, v: .46, make: k => { k.hiss('bandpass', 420, 2200, .13, 1, 0, 1.1, .02); k.hiss('bandpass', 2200, 700, .14, .5, .1, 1.1); } },
   step:     { t: 'Bước chân', g: 'step', n: 5, len: .1, v: .15, max: 2, make: k => { k.hiss('lowpass', R(500, 900), 200, .05, 1); k.tone('sine', R(95, 130), 55, .06, .8); k.hiss('bandpass', 2600, 1800, .015, .25); } },
   stomp:    { t: 'Trùm bước đi', g: 'act', n: 3, len: .3, v: .42, max: 2, make: k => { k.tone('sine', 82, 30, .24, 1); k.hiss('lowpass', 380, 110, .16, .7); } },
