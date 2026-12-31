@@ -46,6 +46,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 #team{position:absolute;left:16px;top:152px;width:150px;display:grid;gap:5px}#team .row{padding:4px 8px;font-size:14px}#solo{font-size:14px;line-height:1.4;padding:7px 10px}
 .row .bar,.tag .bar{height:5px;margin-top:3px}.row i,.tag i{background:#c23c3c}
 .tag{position:absolute;left:0;top:0;font-size:14px;font-weight:bold;text-align:center;text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap}.tag .bar{width:52px;margin-inline:auto}.tag.down span::after{content:" · cần cứu";color:#ff6a58}
+#belt{position:absolute;right:16px;bottom:212px;display:flex;justify-content:flex-end;gap:9px}@media(max-height:520px){#belt{flex-direction:column;align-items:flex-end;right:212px;bottom:96px}}#belt[hidden],.busy #belt,.busy #bufs{display:none}#bufs{position:absolute;left:18px;top:150px;width:232px}#bufs:not(:empty)~#team{top:200px}
+#belt button{position:relative;pointer-events:auto;touch-action:manipulation;width:48px;height:48px;padding:3px;border-radius:12px;background:#1d1822e0;border:2px solid var(--c);box-shadow:none}#belt button:active{transform:scale(.93)}#belt img{width:100%;height:100%;object-fit:contain;pointer-events:none}#belt #jar{width:auto;display:flex;align-items:center;gap:2px;padding:3px 9px 3px 3px;font-size:14px;color:#f3e9d2}#belt #jar[hidden]{display:none}#jar img{width:38px}
+#belt .key{position:absolute;right:-5px;top:-7px;padding:0 5px;border-radius:5px;font-size:11px;line-height:16px;color:#2b1a08;background:#eadcbb}.touch #belt .key{display:none}#bufs{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:14px;font-weight:700;text-shadow:0 0 3px #000,0 1px 2px #000}
+#shopRows button.on{border-color:#9fe08a;background:#26331f}#shopRows .on span{color:#9fe08a}
 #stick{position:absolute;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid #f0e6d255;background:#0004}#stick i{position:absolute;inset:31px;border-radius:50%;background:#e3b658cc}
 .busy #pad{display:none}
 /* cụm nút tròn góc phải: vũ khí đang cầm ở giữa, quanh nó là chiêu, đổi vũ khí, lướt */
@@ -126,7 +130,7 @@ button:focus-visible{outline:3px solid #fff}
     <div class="bar" id="ar"><i></i><span></span></div>
     <div class="bar" id="mp"><i></i><span></span></div>
   </div>
-  <div id="gold"></div><div class="bar" id="mt" hidden><i></i><span></span></div>
+  <div id="gold"></div><div class="bar" id="mt" hidden><i></i><span></span></div><div id="belt" hidden></div>
   <canvas id="map" class="panel" width="150" height="126"></canvas><div id="floor"></div>
   <div id="team" hidden><div id="solo" class="panel" hidden>Bạn bè mở cùng link này là vào giúp được.</div></div>
   <div id="coach" class="panel" role="status" hidden><b id="cNo"></b><div><b id="cHead"></b><span id="cText"></span></div><button id="cSkip">Bỏ qua</button></div>
@@ -148,14 +152,16 @@ button:focus-visible{outline:3px solid #fff}
   <div id="share"><claude-share></claude-share></div></div>
 <dialog id="how" aria-labelledby="howT"><h2 id="howT">Cách chơi</h2>
   <p class="how">Kéo nửa trái màn hình để chạy. Giữ nút vũ khí to, nhân vật tự ngắm quái gần nhất. Nên xoay ngang máy.</p>
-  <ul class="keys"><li>Di chuyển<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></li><li>Đánh, giữ để đánh liên tục<span><kbd>Chuột trái</kbd></span></li><li>Dùng chiêu<span><kbd>Chuột phải</kbd></span></li><li>Lướt né đòn<span><kbd>Space</kbd></span></li><li>Đổi vũ khí<span><kbd>Q</kbd></span></li><li>Nhặt đồ, mở rương<span><kbd>E</kbd></span></li><li>Dung hợp hai vũ khí<span><kbd>G</kbd></span></li><li>Lên thú cưỡi<span><kbd>E</kbd></span></li><li>Xuống thú cưỡi<span><kbd>Q</kbd></span></li><li>Tạm dừng<span><kbd>Esc</kbd></span></li><li>Tắt tiếng<span><kbd>M</kbd></span></li></ul>
+  <ul class="keys"><li>Di chuyển<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></li><li>Đánh, giữ để đánh liên tục<span><kbd>Chuột trái</kbd></span></li><li>Dùng chiêu<span><kbd>Chuột phải</kbd></span></li><li>Lướt né đòn<span><kbd>Space</kbd></span></li><li>Uống bình đang mang<span><kbd>C</kbd></span></li><li>Đổi vũ khí<span><kbd>Q</kbd></span></li><li>Nhặt đồ, mở rương<span><kbd>E</kbd></span></li><li>Dung hợp hai vũ khí<span><kbd>G</kbd></span></li><li>Lên thú cưỡi<span><kbd>E</kbd></span></li><li>Xuống thú cưỡi<span><kbd>Q</kbd></span></li><li>Tạm dừng<span><kbd>Esc</kbd></span></li><li>Tắt tiếng<span><kbd>M</kbd></span></li></ul>
   <p>Cưỡi thú thì đánh bằng chiêu của thú, và thú đỡ đòn thay bạn. Muốn dùng vũ khí thì xuống. Uống bình khi đang cưỡi thì thú được hồi trước.</p>
   <p>Giáp tự hồi 1 điểm sau mỗi 3 giây không trúng đòn. Máu không tự hồi. Mở rương mới có bình máu: bình nhỏ +3, bình lớn hồi đầy.</p>
   <p>Hết mana thì nhân vật đánh tay không, mỗi cú 3 sát thương. Hạ quái để nhặt mana. Càng xuống sâu, quái càng đông, trâu và đánh rát hơn.</p>
   <p>Bóng cao su, đĩa cưa và tia sáng dội được vào tường: bắn xéo để trúng quái từ phía sau. Vũ khí điện làm quái co giật và lan sang con bên cạnh, trùm thì không bị khựng.</p>
   <p>Quái có biểu tượng trên đầu là tinh anh: con bật gương thì ngừng bắn, chờ gương tắt hoặc lại gần đánh. Hai con nối xích thì hạ một con trước. Con thánh giáp che cho đồng bọn, nên đánh nó đầu tiên.</p>
   <p>Thùng sắt có nòng vỡ ra sẽ bắn về hướng nòng chỉ, trúng cả bạn lẫn quái. Ô mũi tên giúp chạy nhanh, mạng nhện và bùn làm chậm, đứng lâu trong bùn thì mất máu.</p>
-  <p>Vàng nhặt trong hầm về kho ngay, thua vẫn còn. Ở sảnh, dùng vàng để quay vũ khí khởi đầu, rèn vũ khí mới cho rương, mua phước lành hoặc nuôi thú cưng. Cửa bên phải sảnh dẫn ra vườn: mua hạt ở kho, gieo xuống luống, tưới và bón phân. Cây lớn thêm sau mỗi lượt chơi, đã tưới thì lớn gấp đôi. Phân ma thuật làm cây chín ngay. Hạ trùm cũng được hạt giống. Kho lưu trong trình duyệt này, xóa dữ liệu trình duyệt là mất.</p>
+  <p>Vàng nhặt trong hầm về kho ngay, thua vẫn còn. Ở sảnh, dùng vàng để quay vũ khí khởi đầu, rèn vũ khí mới cho rương, mua phước lành hoặc nuôi thú cưng. Kho lưu trong trình duyệt này, xóa dữ liệu trình duyệt là mất.</p>
+  <p>Cửa bên phải sảnh dẫn ra vườn. Lúc đầu chỉ có một ô đất: mua hạt, gieo, tưới, rồi vào hầm hạ từ 8 quái thì cây lớn thêm. Cây chín cho vàng, nguyên liệu, thuốc và vũ khí chỉ vườn mới có. Dùng vàng và nguyên liệu để khai hoang ô mới hoặc nấu thuốc. Rương vật phẩm là chỗ chọn đồ mang vào trận.</p>
+  <p>Bình là vũ khí, chiếm một trong hai ô. Cầm bình trên tay thì có nút Uống, chỉ uống được một lần. Bình còn thuốc hay đã rỗng đều chọi được rồi tự bay về tay. Uống bình máu thì cả bạn đồng hành cũng hồi máu. Cây bạn trồng gọi thú con tới vườn, mời thì chúng đi cùng một lượt. Bạn gục mà bạn đồng hành còn sống thì nó chạy tới, đứng cạnh 3 giây là bạn dậy với 1 máu và đầy giáp.</p>
   <p>Cầm đúng hai món hợp nhau thì nút Dung hợp hiện ra, ghép chúng thành một vũ khí mạnh hơn. <button class="link" data-mix>Xem công thức</button></p>
   <button id="bHow">Đã hiểu</button><button id="bCoach" class="alt">Hướng dẫn lại trong lúc chơi</button><p class="credit">Mẫu 3D: KayKit của Kay Lousberg và Quaternius (CC0)</p></dialog>
 <dialog id="mix" aria-labelledby="mixT"><h2 id="mixT">Công thức dung hợp</h2><p>Cầm hai món bên trái để ghép thành món bên phải. Khi đang chơi, công thức có món bạn cầm nằm trên cùng.</p><ul id="mixRows"></ul><button id="bMix">Đóng</button></dialog>
