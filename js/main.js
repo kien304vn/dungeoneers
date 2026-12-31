@@ -425,7 +425,7 @@ function clearRoom(r) {
 }
 function addChest(ri, x, z) { glow(x, .6, z, 0xf3c65a, 1, 3, .5); const b = L.rooms[ri]?.type === 'boss' && ENEMIES[BOSS[L.floor - 1]].drop; if (!b) luck.push(ri); return thing('chest', x, z, { ri, rich: !!b, drop: b, text: b ? 'Mở rương của trùm' : 'Mở rương', weapon: Math.random() < .4 }); }
 // Mỗi người nhận phần đồ riêng của mình, không phải tranh nhau
-function openChest(t) { if (t.used) return; t.used = true; t.open = 0; sfx('chest'); fx.ray(t.x, t.z - .1, 0xffd870, t.rich ? 2.2 : 1.5, 1.3); fx.light(t.x, t.z + .4, 0xffd060, t.rich ? 40 : 24, .9); for (let i = 0; i < 7; i++) fx.star(t.x + rnd(-.8, .8), rnd(.5, 1.8), t.z + rnd(-.4, .4), 0xffe9a0, rnd(.3, .7), rnd(.2, .7)); glow(t.x, .7, t.z, 0xffd870, 1, 3.4, .5); // Rương trùm luôn có vũ khí. Rương báu 70% vũ khí, còn lại chỉ có một đống tiền. Rương thường 40% vũ khí, 25% bình máu, 35% chỉ có tiền
+function openChest(t) { if (t.used) return; t.used = true; t.open = 0; t.o.empty(); sfx('chest'); fx.ray(t.x, t.z - .1, 0xffd870, t.rich ? 2.2 : 1.5, 1.3); fx.light(t.x, t.z + .4, 0xffd060, t.rich ? 40 : 24, .9); for (let i = 0; i < 7; i++) fx.star(t.x + rnd(-.8, .8), rnd(.5, 1.8), t.z + rnd(-.4, .4), 0xffe9a0, rnd(.3, .7), rnd(.2, .7)); glow(t.x, .7, t.z, 0xffd870, 1, 3.4, .5); // Rương trùm luôn có vũ khí. Rương báu 70% vũ khí, còn lại chỉ có một đống tiền. Rương thường 40% vũ khí, 25% bình máu, 35% chỉ có tiền
   const p = Math.random(), gun = t.drop || (t.rich ? p < .7 : t.weapon), cash = !gun && (t.rich || p >= .42);
   if (gun) thing('weapon', t.x, t.z + 1.1, { id: t.drop && !P.guns.includes(t.drop) ? t.drop : randomWeapon(t.rich) });
   if (cash) { drop('coin', t.x, t.z, t.rich ? 34 : 14); num(t.x, t.z, 'Đầy vàng!', '#ffd860', true); return; }

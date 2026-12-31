@@ -395,7 +395,7 @@ export const prop = {
   banner(kind = 'ban_red') { const g = new THREE.Group(), m = model(kind); m.position.set(0, .12, .1); g.add(m); return g; },
   bones() { const g = new THREE.Group(); for (const [n, k] of [['ribs', .5], ['skull', 1], ['bone', 1], ['bone', .6]]) if (Math.random() < k) { const m = model(n); m.position.set(rnd(-.35, .35), 0, rnd(-.35, .35)); m.rotation.y = rnd(0, 6); g.add(m); } return g; },
   decor: name => { const g = model(name); return g; },
-  chest(rich) { const n = rich ? 'chestg' : 'chest', g = model(n), lid = g.lid = model(n + '_lid'); lid.position.set(...K[n].hinge); g.add(lid); return g; },
+  chest(rich) { const n = rich ? 'chestg' : 'chest', g = model(n), lid = g.lid = model(n + '_lid'); lid.position.set(...K[n].hinge); const body = g.children[0]; g.add(lid); g.empty = () => { body.geometry = blend('chest', 'b'); }; return g; },   // empty: đổi sang thân rương cùng mẫu nhưng không có vàng
   /* ---------- bẫy địa hình của từng khu ---------- */
   saw(len) {                                        // lưỡi cưa chạy trên rãnh
     const g = new THREE.Group(), r = put(g, box(1, .03, .22, .01), M.black, 0, .012); r.scale.x = len + 1; r.castShadow = false; for (const s of [-1, 1]) put(g, box(.3, .14, .42, .04), M.dark, s * (len / 2 + .5), .06);
