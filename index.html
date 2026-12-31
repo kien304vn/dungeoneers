@@ -108,7 +108,10 @@ button:focus-visible{outline:3px solid #fff}
 #cards button{width:200px;min-height:130px;padding:16px;background:#2a2230;color:#f0e6d2;border-color:#8a6c3f;box-shadow:0 4px 0 #120e16}
 #cards button:hover{background:#3b3044;border-color:#f3c65a}
 #cards small{display:block;margin-top:8px;font-weight:normal;font-size:15px}
-@media(max-height:480px){#msg{font-size:24px}}
+#sShop{gap:10px;background:#0d0b10d0}#shopG{color:#f3c65a;font-size:18px}#shopRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;width:min(100%,800px);max-height:62vh;overflow:auto;padding:4px;touch-action:pan-y}
+#shopRows button{display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left;font-size:16px;background:#2a2230;color:#f0e6d2;border-color:#8a6c3f;box-shadow:none;border-radius:10px}#shopRows button:not(:disabled):hover{background:#3b3044;border-color:#f3c65a}#shopRows img{width:52px;height:52px;object-fit:contain;flex:none}#shopRows small{display:block;margin:3px 0;font-size:13px;font-weight:400;line-height:1.35;color:#cfc3ae}#shopRows span{font-size:14px;color:#f3c65a}#shopRows .done{opacity:.8;border-color:#5a8a4a}#shopRows .done span{color:#9fe08a}
+.hall #map,.hall #floor{display:none}
+@media(max-height:480px){#msg{font-size:24px}#sShop h2{font-size:22px}#sShop>p{font-size:14px}#shopRows{max-height:50vh}#bShop{padding:7px 30px}}
 .waiting.touch #pad #tMenu{right:auto;left:16px;top:152px}
 /* Điện thoại cầm dọc: bản đồ nhỏ lại, Menu nằm dưới bản đồ, thanh máu trùm sang phải */
 @media(max-width:480px){#map{width:88px;height:74px}#floor{top:96px}.touch #pad #tMenu{right:16px;top:120px;height:40px}.waiting.touch #pad #tMenu{left:auto;right:16px;top:auto;bottom:16px}.waiting :has(>#hp),.waiting #gold{display:none}#wait{left:12px;right:12px;top:12px;width:auto;gap:7px;grid-template-columns:2fr 3fr}#wait>:not(button),#bInvite[hidden]+#bReady{grid-column:1/-1}#wRows{grid-template-columns:1fr 1fr}#wCls{grid-template-columns:repeat(4,1fr)}#bReady{font-size:16px}#boss{left:auto;right:16px;top:212px;width:45vw;transform:none;font-size:14px}#msg{font-size:26px;padding:0 12px}}
@@ -129,7 +132,7 @@ button:focus-visible{outline:3px solid #fff}
   <div id="coach" class="panel" role="status" hidden><b id="cNo"></b><div><b id="cHead"></b><span id="cText"></span></div><button id="cSkip">Bỏ qua</button></div>
   <div id="act"><button id="bFuse" hidden><span class="pics"><img alt="">+<img alt="">→<img alt=""></span><span class="txt">Dung hợp<small id="fName"></small></span><b class="key">G</b></button><div id="tip" class="panel" hidden></div></div><svg id="cArrow" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 2h8v9h6L12 22 2 11h6z"/></svg><div id="msg"></div>
   <div id="plab" class="panel" hidden></div>
-  <div id="wait" class="panel" hidden><h3>Phòng chờ</h3><div id="wRows"></div><div id="wCls" role="group" aria-label="Đổi nhân vật"></div><button id="bInvite" hidden>Gửi link mời</button><button id="bReady">Sẵn sàng</button><p id="wNote"></p></div>
+  <div id="wait" class="panel" hidden><h3>Sảnh hiệp sĩ</h3><div id="wRows"></div><div id="wCls" role="group" aria-label="Đổi nhân vật"></div><button id="bInvite" hidden>Gửi link mời</button><button id="bReady">Sẵn sàng</button><p id="wNote"></p></div>
   <div id="boss" hidden><span></span><div class="bar"><i></i></div></div>
   <div id="nums"></div><div id="stick" hidden><i></i></div>
   <div id="pad"><button id="tHit" aria-label="Đánh"><img alt=""><b class="mp"></b><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button><button id="tSwap" aria-label="Đổi vũ khí"><img alt=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16L4 8h5V1h6v7h5zM3 19h18v3H3z"/></svg><b class="key">Q</b></button><button id="tDash" aria-label="Lướt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4l8 8-8 8h5l8-8-8-8zM11 4l8 8-8 8h4l8-8-8-8z"/></svg><i class="ring"></i><b class="key">Space</b></button><button id="tRage"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><i class="ring"></i><b class="sec"></b><b class="key">Chuột phải</b></button><button id="tMenu">Menu</button></div>
@@ -152,11 +155,13 @@ button:focus-visible{outline:3px solid #fff}
   <p>Bóng cao su, đĩa cưa và tia sáng dội được vào tường: bắn xéo để trúng quái từ phía sau. Vũ khí điện làm quái co giật và lan sang con bên cạnh, trùm thì không bị khựng.</p>
   <p>Quái có biểu tượng trên đầu là tinh anh: con bật gương thì ngừng bắn, chờ gương tắt hoặc lại gần đánh. Hai con nối xích thì hạ một con trước. Con thánh giáp che cho đồng bọn, nên đánh nó đầu tiên.</p>
   <p>Thùng sắt có nòng vỡ ra sẽ bắn về hướng nòng chỉ, trúng cả bạn lẫn quái. Ô mũi tên giúp chạy nhanh, mạng nhện và bùn làm chậm, đứng lâu trong bùn thì mất máu.</p>
+  <p>Vàng nhặt trong hầm về kho ngay, thua vẫn còn. Ở sảnh, dùng vàng để quay vũ khí khởi đầu, rèn vũ khí mới cho rương, mua phước lành hoặc nuôi thú cưng. Hạ trùm để lấy hạt giống trồng trong vườn. Kho lưu trong trình duyệt này, xóa dữ liệu trình duyệt là mất.</p>
   <p>Cầm đúng hai món hợp nhau thì nút Dung hợp hiện ra, ghép chúng thành một vũ khí mạnh hơn. <button class="link" data-mix>Xem công thức</button></p>
   <button id="bHow">Đã hiểu</button><button id="bCoach" class="alt">Hướng dẫn lại trong lúc chơi</button><p class="credit">Mẫu 3D: KayKit của Kay Lousberg và Quaternius (CC0)</p></dialog>
 <dialog id="mix" aria-labelledby="mixT"><h2 id="mixT">Công thức dung hợp</h2><p>Cầm hai món bên trái để ghép thành món bên phải. Khi đang chơi, công thức có món bạn cầm nằm trên cùng.</p><ul id="mixRows"></ul><button id="bMix">Đóng</button></dialog>
 <div class="screen" id="sPause" hidden><h2 id="pauseT">Tạm dừng</h2><div id="opts"><label for="oMusic">Nhạc<input type="range" id="oMusic" min="0" max="100"></label><label for="oFx">Tiếng động<input type="range" id="oFx" min="0" max="100"></label><label for="oShake">Rung màn hình<input type="checkbox" id="oShake"></label></div><button id="bBack">Chơi tiếp</button><button class="alt" data-mix>Công thức dung hợp</button><button id="bQuit" class="alt">Về sảnh</button><button class="link" data-how>Cách chơi</button></div>
 <div class="screen" id="sPick" hidden><h2>Chọn một phước lành</h2><div id="cards"></div></div>
+<div class="screen" id="sShop" hidden><h2 id="shopT"></h2><p id="shopP"></p><b id="shopG"></b><div id="shopRows"></div><button id="bShop" class="alt">Đóng</button></div>
 <div class="screen" id="sEnd" hidden><h2 id="endT"></h2><p id="endP"></p><button id="bAgain">Chơi lại</button><button id="bHome" class="alt">Về sảnh</button></div>
 <script type="module" src="js/main.js"></script>
 </body>
