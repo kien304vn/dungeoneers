@@ -395,9 +395,9 @@ function near() { let b = null, bd = 1.6; for (const t of things) if (!t.used &&
 function interact() {
   const t = P.hp > 0 && near(); if (!t) return;
   if (t.kind === 'mount') return mountUp(t); if (P.mount && t.kind === 'weapon') return sfx('empty');
-  if (t.kind === 'potion') { if (!thirsty()) return sfx('empty'); drink(t.full); scene.remove(t.o); things.splice(things.indexOf(t), 1); return; }
-  if (t.kind === 'chest') { openChest(t); if (!auth()) emit('o', t.ri, L.floor); }
-  else if (t.kind === 'weapon') { const n = slotFor(t.id), old = P.guns[n]; P.guns[n] = t.id; P.cur = n; if (P.fill === n) P.fill = -1; scene.remove(t.o); things.splice(things.indexOf(t), 1); thing('weapon', P.x, P.z, { id: old }); hold(); sfx('get'); { const w = WEAPONS[P.guns[P.cur]]; say(w.name); if (w.rar > 4) { const c = new THREE.Color(RAR[w.rar][1]).getHex(); fx.light(P.x, P.z, c, 50, 1, 2); ring(P.x, P.z, c, 3.4, .7); fx.ray(P.x, P.z, c, 2.4, 1.2); shake = Math.max(shake, .2); } } hudSlow(); }
+  if (t.kind === 'potion') { if (!thirsty()) return sfx('empty'); learned('pick'); drink(t.full); scene.remove(t.o); things.splice(things.indexOf(t), 1); return; }
+  if (t.kind === 'chest') { learned('chest'); openChest(t); if (!auth()) emit('o', t.ri, L.floor); }
+  else if (t.kind === 'weapon') { learned('pick'); const n = slotFor(t.id), old = P.guns[n]; P.guns[n] = t.id; P.cur = n; if (P.fill === n) P.fill = -1; scene.remove(t.o); things.splice(things.indexOf(t), 1); thing('weapon', P.x, P.z, { id: old }); hold(); sfx('get'); { const w = WEAPONS[P.guns[P.cur]]; say(w.name); if (w.rar > 4) { const c = new THREE.Color(RAR[w.rar][1]).getHex(); fx.light(P.x, P.z, c, 50, 1, 2); ring(P.x, P.z, c, 3.4, .7); fx.ray(P.x, P.z, c, 2.4, 1.2); shake = Math.max(shake, .2); } } hudSlow(); }
 }
 function startPick() { if (state !== 'play') return; phase = 'pick'; pickT = 0; offer(); }
 function nextFloor(sd) { if (firstCard) firstCard(); phase = 'play'; if (coop && !L.floor) coop.epoch++; loadFloor(L.floor + 1, sd); show(null); state = 'play'; }
@@ -983,12 +983,44 @@ function waitUI() {
   $('wNote').textContent = open ? 'Đi vào vòng sáng trước cổng để vào hầm ngục.' : all.length < 2 ? net.web ? 'Gửi link mời cho bạn bè. Họ mở link là vào đội này.' : 'Gửi link này cho bạn bè. Họ bấm Chơi chung là vào đây.' : coop.host ? 'Mọi người sẵn sàng thì bạn mở cổng được.' : coop.ready ? 'Đang chờ chủ phòng mở cổng.' : `Chọn nhân vật rồi bấm Sẵn sàng${touch.on ? '' : ' (phím R)'}.`;
 }
 let waitKey = '';
+/* ---------- hướng dẫn ván đầu: mỗi bài chỉ hiện khi cần tới, làm được thì thôi ---------- */
+const LESSON = {
+  move: { on: () => true, pc: ['Di chuyển', 'Bấm W A S D để chạy. Đi qua cửa để tìm quái.'], tap: ['Di chuyển', 'Kéo ngón tay ở nửa trái màn hình để chạy.'] },
+  hit: { on: () => foe(), at: () => foe(), cue: 'tHit', pc: ['Đánh quái', 'Đưa chuột vào quái, giữ chuột trái để đánh liên tục.'], tap: ['Đánh quái', 'Giữ nút vũ khí to, nhân vật tự ngắm quái.'] },
+  rage: { on: () => foe(7) && !P.mount && (P.rageWait <= 0 || P.rage > 0), cue: 'tRage' },
+  chest: { on: () => loot(t => t.kind === 'chest'), at: () => loot(t => t.kind === 'chest'), pc: ['Mở rương', 'Lại gần rương rồi bấm E. Vàng và mana tự bay vào người.'], tap: ['Mở rương', 'Lại gần rương rồi chạm ô Mở rương.'] },
+  pick: { on: () => loot(good), at: () => loot(good), pc: ['Nhặt đồ', 'Đứng cạnh món đồ rồi bấm E. Bạn mang được hai vũ khí, bấm Q để đổi.'], tap: ['Nhặt đồ', 'Lại gần rồi chạm ô tên món đồ. Nút nhỏ để đổi vũ khí.'] },
+};
+const foe = (R = 11) => { let b = null, d = R; for (const e of enemies) { const k = dist(e, P); if (k < d) { d = k; b = e; } } return b; }, good = t => t.kind === 'weapon' && !P.mount || t.kind === 'potion' && thirsty();
+const loot = f => { if (arena) return null; let b = null, d = 6; for (const t of things) { const k = dist(t, P); if (k < d && !t.used && f(t)) { d = k; b = t; } } return b; };
+const coach = { did: new Set(), cur: null, ok: 0, n: 0, kills: 0, x: 0, z: 0 };
+try { for (const k of JSON.parse(localStorage.getItem('hiepsi-huongdan') || '[]')) if (LESSON[k]) coach.did.add(k); } catch { }
+const coachSave = () => { try { localStorage.setItem('hiepsi-huongdan', JSON.stringify([...coach.did])); } catch { } };
+function learned(k) { if (coach.did.has(k)) return; coach.did.add(k); coachSave(); if (coach.cur === k) { coach.ok = 1; sfx('ready'); } }
+function coachStep(dt) {
+  const box = $('coach'), live = state === 'play' && !overlay && L.floor > 0 && P.hp > 0; let k = coach.cur;
+  if (live && coach.did.size < 5 && !coach.ok) {
+    if (k === 'move') { coach.n += Math.min(1, Math.hypot(P.x - coach.x, P.z - coach.z)); if (coach.n > 3) learned(k); }
+    if (k === 'hit') { if (mouse.down) coach.n += dt; if (coach.n > 0 && kills > coach.kills) learned(k); }
+  }
+  coach.x = P.x; coach.z = P.z;
+  if (coach.ok > 0) { if ((coach.ok -= dt) <= 0) { coach.ok = 0; coach.cur = null; } }
+  else { const c = k && !coach.did.has(k) && LESSON[k].on() ? k : null; coach.cur = live ? c ?? (Object.keys(LESSON).find(i => !coach.did.has(i) && LESSON[i].on()) || null) : null; if (coach.cur && coach.cur !== k) { coach.n = 0; coach.kills = kills; } }
+  k = live ? coach.cur : null; const S = LESSON[k], done = coach.ok > 0, key = k ? k + done + touch.on + P.cls : '';
+  if (box.dataset.k !== key) {
+    box.dataset.k = key; box.hidden = !k; box.classList.toggle('ok', done); for (const b of ['tHit', 'tRage']) $(b).toggleAttribute('data-cue', !!k && !done && S.cue === b);
+    if (k) { const [h, t] = k === 'rage' ? [P.cls ? 'Dùng chiêu ' + CLASS[P.cls].skill : 'Nổi cơn cuồng nộ', `${touch.on ? 'Chạm nút đang sáng' : 'Bấm chuột phải'}: ${P.cls ? CLASS[P.cls].text.split('. ')[0] : 'đánh bằng hai vũ khí trong 4 giây'}.`] : S[touch.on ? 'tap' : 'pc']; $('cNo').textContent = done ? '✔' : coach.did.size + 1 + '/5'; $('cHead').textContent = done ? 'Làm tốt lắm!' : h; $('cText').textContent = done ? '' : t; }
+  }
+  const p = k && !done && S.at?.(), a = $('cArrow'); a.toggleAttribute('hidden', !p); if (p) { const [x, y] = toScreen(p.x, p.kind === 'chest' || p.kind === 'potion' ? 1.5 : 2.1, p.z); a.style.transform = `translate(${clamp(x, 20, innerWidth - 20)}px,${clamp(y + Math.sin(performance.now() / 160) * 5, 40, innerHeight - 40)}px) translate(-50%,-100%)`; }
+}
+$('cSkip').onclick = () => { $('cSkip').blur(); for (const k in LESSON) coach.did.add(k); coach.cur = null; coach.ok = 0; coachSave(); };
+$('bCoach').onclick = () => { coach.did.clear(); coach.cur = null; coach.ok = 0; coachSave(); $('how').close(); if (state === 'pause' || overlay) pause(false); };
 function hud(dt) {
   bar('hp', P.hp, P.maxHp); $('hp').lastElementChild.textContent = `Máu ${Math.ceil(P.hp)} / ${P.maxHp}`; bar('ar', P.ar, P.maxAr); $('ar').lastElementChild.textContent = `Giáp ${Math.floor(P.ar)} / ${P.maxAr}`; bar('mp', P.mp, P.maxMp); $('mp').lastElementChild.textContent = `Mana ${Math.floor(P.mp)} / ${P.maxMp}`;
   $('gold').textContent = `${P.gold} vàng`; skillHud();
   $('mt').hidden = !P.mount; if (P.mount) { const M = MOUNTS[P.mount.k]; bar('mt', P.mount.hp, M.hp); $('mt').lastElementChild.textContent = `${M.name} ${P.mount.hp} / ${M.hp}`; }
   if (boss) $('boss').querySelector('i').style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
-  fuseHud();
+  fuseHud(); coachStep(dt);
   const t = state === 'play' && P.hp > 0 && near(), pair = t?.kind === 'weapon' && (mix(P.guns[P.cur], t.id) ? P.guns[P.cur] : mix(P.guns[P.cur ^ 1], t.id) ? P.guns[P.cur ^ 1] : ''), msg = coop && state === 'play' && P.hp <= 0 ? P.rev > 0 ? `Đang được cứu ${Math.round(P.rev * 100)}%` : 'Bạn đã gục. Đồng đội đứng cạnh để cứu' : t ? (touch.on ? '' : 'E · ') + (t.kind === 'weapon' && P.mount ? `${WEAPONS[t.id].name} · xuống thú cưỡi rồi mới nhặt được` : t.kind === 'weapon' ? `Nhặt ${WEAPONS[t.id].name} · ${RAR[WEAPONS[t.id].rar][0]}${pair ? `, dung hợp với ${WEAPONS[pair].name} thành ${WEAPONS[mix(pair, t.id)].name}` : WEAPONS[t.id].how ? ', ' + WEAPONS[t.id].how : WEAPONS[t.id].fx ? ', ' + FXN[WEAPONS[t.id].fx] : ''}` : t.kind === 'potion' ? potionTip(t) : t.text) : ''; $('tip').hidden = !msg; if ($('tip').textContent !== msg) { $('tip').textContent = msg; $('tip').style.color = t?.kind === 'weapon' && P.hp > 0 ? RAR[WEAPONS[t.id].rar][1] : ''; }
   const pt = state === 'play' && things.find(t => t.kind === 'portal'), pl = $('plab'); pl.hidden = !pt;
   if (pt) { const open = portalOpen(), s = !open ? 'Cổng đang khóa' : pt.under && P.hp > 0 ? 'Bước ra rồi vào lại vòng sáng' : pt.n && pt.n < pt.all ? `Đợi đồng đội ${pt.n}/${pt.all} · ${Math.ceil(pt.cd)} giây` : pt.n ? 'Đang dịch chuyển' : L.floor ? `Bước vào để tới ${THEMES[L.floor + 1]?.name}` : 'Bước vào để vào hầm ngục', [x, y] = toScreen(pt.x, 3.9, pt.z - 2); if (pl.textContent !== s) pl.textContent = s; pl.classList.toggle('off', !open); const w = pl.offsetWidth / 2 + 10; pl.style.transform = `translate(${clamp(x, w, ($('wait').hidden || $('wait').offsetWidth > innerWidth * .6 ? innerWidth : $('wait').offsetLeft) - w)}px,${clamp(y, 60, innerHeight - 20)}px) translate(-50%,-100%)`; }
@@ -1011,7 +1043,7 @@ const rage = () => {
   if (P.cls === 0) P.rage = 4;
   if (P.cls === 1) { const t = enemies.filter(e => dist(e, P) < 9.5).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 4); if (!t.length) return say('Không có quái trong tầm'); for (const e of t) { spots.push(r2(e.x), r2(e.z)); hurt(e, 13 * P.elem, ang(P, e), 2, 'zap'); } }
   if (P.cls === 3) spots.push(r2(P.x), r2(P.z));   // gửi đúng chỗ đặt vòng, máy khác không phải đoán
-  P.rageWait = P.skillCd; emit('r', P.cls, ...spots); skillFx(P, P.cls, spots);
+  learned('rage'); P.rageWait = P.skillCd; emit('r', P.cls, ...spots); skillFx(P, P.cls, spots);
 };
 /* Nổi giận: cầm hai vũ khí, người đỏ rực, vòng lửa dưới chân, lửa dọc lưỡi vũ khí, bóng đỏ khi chạy */
 const bladeA = new THREE.Vector3(), bladeB = new THREE.Vector3();
@@ -1255,4 +1287,4 @@ const boot = d => { if (d?.f) { saved = d; $('bPlay').textContent = `Chơi tiế
 hot?.snapshot?.(() => { if (coop || !['play', 'pause', 'pick'].includes(state)) return {}; const p = {}; for (const k in P) if (typeof P[k] === 'number' || k === 'guns') p[k] = P[k]; return { f: L.floor, p }; });
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 // Dùng để thử nghiệm trong console
-window.game = { drop, addChest, openChest, BUFFS, thirsty, get pickups() { return pickups; }, icons: () => icons, MOUNTS, placeMount, mountUp, dismount, mountHit, swap: () => swap(), dash: () => dash(), MIX, mix, fuse, interact, slotFor, mixList, strike, RAR, randomWeapon, LAST, THEMES, BOSS, ACTS, ENEMIES, POOL, get zoneKinds() { return ZONE; }, draw: true, camera, touch, choose, summon, spawn, thing, addZone, rage, breakProp, WEAPONS, CLASS, get zones() { return zones; }, get bombs() { return bombs; }, get marks() { return marks; }, get walls() { return walls; }, get boss() { return boss; }, pressReady, volleyFx, renderer, fx, boom, cfg, skillFx, volleyFx, renderer, get spawns() { return spawns; }, get coop() { return coop; }, get mates() { return mates; }, get arena() { return arena; }, get phase() { return phase; }, get clock() { return clock; }, enter, goHome, hitPlayer, get P() { return P; }, get L() { return L; }, get enemies() { return enemies; }, get shots() { return shots; }, get things() { return things; }, get state() { return state; }, get room() { return room; }, mouse, keys, step, visuals, loadFloor, hurt, interact, attack, hold, hudSlow, play, render: () => renderer.render(scene, camera), info: () => renderer.info.render, toScreen };
+window.game = { drop, addChest, openChest, BUFFS, thirsty, get pickups() { return pickups; }, icons: () => icons, MOUNTS, placeMount, mountUp, dismount, mountHit, swap: () => swap(), dash: () => dash(), MIX, mix, fuse, interact, slotFor, mixList, strike, RAR, randomWeapon, LAST, THEMES, BOSS, ACTS, ENEMIES, POOL, get zoneKinds() { return ZONE; }, draw: true, camera, touch, choose, summon, spawn, thing, addZone, rage, breakProp, WEAPONS, CLASS, get zones() { return zones; }, get bombs() { return bombs; }, get marks() { return marks; }, get walls() { return walls; }, get boss() { return boss; }, pressReady, volleyFx, renderer, fx, boom, cfg, skillFx, volleyFx, renderer, get spawns() { return spawns; }, get coop() { return coop; }, get mates() { return mates; }, get arena() { return arena; }, get phase() { return phase; }, get clock() { return clock; }, enter, goHome, hitPlayer, get P() { return P; }, get L() { return L; }, get enemies() { return enemies; }, get shots() { return shots; }, get things() { return things; }, get state() { return state; }, get room() { return room; }, mouse, keys, step, visuals, coach, loadFloor, hurt, interact, attack, hold, hudSlow, play, render: () => renderer.render(scene, camera), info: () => renderer.info.render, toScreen };
