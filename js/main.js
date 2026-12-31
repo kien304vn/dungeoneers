@@ -67,6 +67,14 @@ export const WEAPONS = {
   bread:    { name: 'Ổ bánh mì', how: 'cứng như đá, đâm xuyên cả hàng', rar: 0, melee: true, thrust: .45, dmg: 4.6, cd: .34, range: 2.7, arc: .3, mana: 0, kb: 4, col: 0xf6d49a },
   wand:     { name: 'Đũa phép học trò', how: 'đạn sao tự tìm quái', rar: 0, dmg: 3.4, cd: .3, speed: 14, mana: 1, shot: 'star', home: true, kb: 1.5, snd: 'star', tint: 0xffc830, col: 0xffd84a },
   javelin:  { name: 'Lao gỗ', how: 'phóng xuyên cả hàng', rar: 0, dmg: 6.4, cd: .56, speed: 21, mana: 1, shot: 'javelin', pierce: true, kb: 4, snd: 'throw' },
+  // Bộ dội tường, tia sáng dội, giật điện. grow: mỗi lần dội mạnh thêm bao nhiêu. rebound: dội cả vào quái. volt: số con sét nhảy qua. tesla: cầu sét tự giật quái ở gần
+  ball:     { name: 'Bóng cao su', how: 'dội tường và dội cả vào quái, càng dội càng đau', rar: 1, dmg: 4, cd: .42, speed: 15, mana: 1, shot: 'ball', r: .22, bounce: 6, grow: .2, rebound: true, spin: 9, bsnd: 'hop', life: 2.8, kb: 4, snd: 'throw', col: 0xff8a50 },
+  sawblade: { name: 'Đĩa cưa', how: 'xuyên quái, dội tường tám lần, càng dội càng đau', rar: 3, dmg: 5.5, cd: .55, speed: 16, mana: 2, shot: 'sawblade', r: .34, bounce: 8, grow: .15, pierce: true, spin: 26, life: 3, kb: 2, snd: 'throw', col: 0xcfe0ff },
+  mirror:   { name: 'Gương soi', how: 'giữ để chiếu tia sáng, tia dội tường hai lần', rar: 1, beam: 11, bounce: 2, dmg: 2.1, cd: .2, mana: 1, kb: .4, snd: 'beam', col: 0x9fe8ff, edge: 0x2a80ff },
+  sunray:   { name: 'Trượng Mặt Trời', how: 'giữ để chiếu tia nắng cháy, dội tường năm lần', rar: 5, fx: 'burn', beam: 24, bounce: 5, dmg: 4, cd: .14, mana: 1, kb: .5, snd: 'beam', col: 0xffc040, edge: 0xff5a10 },
+  eel:      { name: 'Cá chình điện', how: 'quất trúng là giật, điện lan sang con bên cạnh', rar: 1, fx: 'shock', melee: true, dmg: 3.4, cd: .36, range: 2.2, arc: 2.2, mana: 0, kb: 3, col: 0xffe860, snd: 'slap' },
+  volt:     { name: 'Roi sét', how: 'sét đánh ngay vào quái rồi nhảy qua năm con', rar: 3, fx: 'jolt', volt: 5, reach: 6, dmg: 7, cd: .42, mana: 2, kb: 2, snd: 'zap', col: 0xffe860 },
+  storm:    { name: 'Trượng cầu sấm', how: 'cầu sét bay chậm, dội tường, giật mọi con ở gần', rar: 4, fx: 'jolt', tesla: 3, dmg: 6, tick: 2.2, cd: 1.1, speed: 5.5, mana: 5, shot: 'storm', r: .36, bounce: 4, bsnd: 'zap', pierce: true, life: 3.2, kb: 1, snd: 'zap', col: 0xffe860 },
 };
 // Dung hợp: cầm đủ hai món đầu thì ghép thành món thứ ba. Món mạnh luôn ghép tiếp với một món nhặt được, nên không bao giờ cần ba tay
 // Tay không: tự dùng khi hết mana. Không nằm trong danh sách vũ khí nên không rơi ra, không dung hợp
@@ -77,10 +85,11 @@ export const MIX = [
   ['sword', 'hammer', 'flame'], ['sword', 'fish', 'frost'], ['ice', 'spear', 'frost'], ['sword', 'shuriken', 'moonblade'], ['dagger', 'shuriken', 'moonblade'], ['wand', 'hammer', 'thunder'], ['hammer', 'spear', 'greatblade'], ['book', 'shuriken', 'orbs'],
   ['fish', 'pan', 'lips'], ['bread', 'fish', 'lips'], ['bread', 'crossbow', 'chicken'], ['broom', 'shuriken', 'slipper'], ['carrot', 'spear', 'durian'], ['flask', 'wand', 'fire'], ['prism', 'wand', 'ray'],
   ['longbow', 'shuriken', 'star'], ['guitar', 'carrot', 'horse'], ['flame', 'spear', 'drake'], ['fire', 'crossbow', 'phoenix'], ['plunger', 'hammer', 'bigplunger'], ['moonblade', 'bonesword', 'dawn'], ['moonblade', 'fang', 'dawn'],
+  ['ball', 'shuriken', 'sawblade'], ['axe', 'ball', 'sawblade'], ['ray', 'mirror', 'sunray'], ['prism', 'mirror', 'ray'], ['wand', 'eel', 'volt'], ['hammer', 'eel', 'thunder'], ['thunder', 'ball', 'storm'], ['volt', 'ball', 'storm'],
 ];
 export const mix = (a, b) => MIX.find(m => m[0] === a && m[1] === b || m[0] === b && m[1] === a)?.[2];
 export const RAR = [['Thường', '#e8e2d4'], ['Tốt', '#6fce5a'], ['Hiếm', '#5aa9ff'], ['Rất hiếm', '#c27bff'], ['Sử thi', '#ff9d3c'], ['Huyền thoại', '#ff4b3e'], ['Thần thoại', '#ff6be0']];
-const FX = ['', 'cold', 'burn', 'poison', 'shock', 'freeze', 'stun', 'icy', 'zap'], FXN = { cold: 'làm chậm', burn: 'gây cháy', poison: 'gây độc', shock: 'giật lan', freeze: 'có thể đóng băng', stun: 'có thể gây choáng' };
+const FX = ['', 'cold', 'burn', 'poison', 'shock', 'freeze', 'stun', 'icy', 'zap', 'jolt'], FXN = { cold: 'làm chậm', burn: 'gây cháy', poison: 'gây độc', shock: 'giật điện lan', jolt: 'giật điện', freeze: 'có thể đóng băng', stun: 'có thể gây choáng' };
 // Bốn nhân vật, mỗi người một chiêu riêng (chuột phải)
 export const CLASS = [
   { name: 'Hiệp sĩ', kind: 'hero', skill: 'Cuồng nộ', text: 'cầm hai vũ khí, tay phải đánh xong tay trái nối theo ngay, trong 4 giây. Cân bằng, dễ chơi.', cd: 16, p: { hp: 6, maxHp: 6, guns: ['sword', 'bow'] } },
@@ -247,6 +256,8 @@ const SHOT = {
   shard: () => { const g = new THREE.Group(), r = new THREE.Mesh(ball(.17), foeRim); for (const s of [1, -1]) { const c = new THREE.Mesh(cone(.12, s > 0 ? .42 : .24, 5), shardMat); c.rotation.x = s * Math.PI / 2; c.position.z = s > 0 ? .2 : -.12; g.add(c); } r.scale.z = .8; g.add(r); return g; },
   ember: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(ball(.2), emberMat), new THREE.Mesh(ball(.11), foeCore), new THREE.Mesh(ball(.25), foeBack)); g.children[1].position.y = .14; return g; },
   shuriken: () => { const g = new THREE.Group(), w = makeWeapon('shuriken'); w.rotation.x = -Math.PI / 2; w.position.z = -.2; g.add(w); return g; }, carrot: () => { const g = new THREE.Group(), w = makeWeapon('carrot'); w.rotation.x = -Math.PI / 2; w.position.z = -.35; w.scale.setScalar(.85); g.add(w); return g; },
+  ball: () => { const g = new THREE.Group(), w = makeWeapon('ball'); w.position.y = .2; g.add(w); return g; }, sawblade: () => { const g = new THREE.Group(), w = makeWeapon('sawblade'); w.rotation.x = -Math.PI / 2; w.position.z = -.3; g.add(w); return g; },
+  storm: () => { const g = new THREE.Group(), m = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }); g.add(new THREE.Mesh(ball(.2), m(0xfffbe0))); for (const [x, z] of [[0, 0], [1.1, .5], [2.1, -.6]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(.32, .022, 5, 18), m(0xffd830)); t.rotation.set(x, 0, z); g.add(t); } return g; },
   ward: () => { const g = new THREE.Group(); g.add(new THREE.Mesh(ball(.17), new THREE.MeshBasicMaterial({ color: 0xe6eeff, toneMapped: false }))); return g; }, prism: () => { const o = new THREE.Mesh(new THREE.OctahedronGeometry(.17), new THREE.MeshBasicMaterial({ color: 0xe6b8ff })); o.scale.z = 2; return o; }, phoenix: () => { const g = tipped(0xffc040, .16); g.scale.setScalar(1.2); return g; },
   bolt: () => { const g = SHOT.arrow(), r = new THREE.Mesh(ball(.13), foeRim); r.position.z = .3; g.add(r); return g; },
 };
@@ -454,9 +465,9 @@ function strike(P, id, q = 1) {
     if (w.ward) wards(P, w, w.ward, own);
     if (w.wave) { const v = w.wave, n = v.n + P.extra; for (let i = 0; i < n; i++) shoot({ x: P.x + Math.sin(P.aim) * .8, z: P.z + Math.cos(P.aim) * .8, a: P.aim + (i - (n - 1) / 2) * (v.spread || .3), speed: v.speed, shot: v.shot, dmg: v.dmg, r: v.shot === 'moon' ? .7 : .2, life: v.life ?? .6, w: v, by: P, ghost: !own }); }
     if (any && own) { stop = w.quake ? .07 : .035; shake = Math.max(shake, .12); }
-  } else if (w.lob || w.beam || w.strum || w.orbit) {
+  } else if (w.lob || w.beam || w.strum || w.orbit || w.volt) {
     P.kick = P[two ? 'kl' : 'kr'] = 1; const v = own ? 1 : .5; if (w.beam) { P.hum = !P.hum; if (P.hum) sfxAt(P, w.snd, v); beams(P, w, own); } else sfxAt(P, w.snd, v, w.strum ? [1, .8, .9, .67][q - 1] ?? 1 : 1);
-    if (w.lob) for (let i = 0, n = 1 + P.extra; i < n; i++) toss(P, w, P.aim + (i - (n - 1) / 2) * .32, q, own); if (w.strum) strum(P, w, big, dmg, own); if (w.orbit) { wards(P, w, w.n + P.extra, own); fx.light(P.x, P.z, w.col, 22, .3); ring(P.x, P.z, w.col, w.orbit, .3); }
+    if (w.lob) for (let i = 0, n = 1 + P.extra; i < n; i++) toss(P, w, P.aim + (i - (n - 1) / 2) * .32, q, own); if (w.strum) strum(P, w, big, dmg, own); if (w.volt) lash(P, w, own); if (w.orbit) { wards(P, w, w.n + P.extra, own); fx.light(P.x, P.z, w.col, 22, .3); ring(P.x, P.z, w.col, w.orbit, .3); }
   } else {
     const n = (w.n ?? 1) + P.extra, sp = w.spread ?? .14, g = big && w.gold; P.kick = P[two ? 'kl' : 'kr'] = 1; sfxAt(P, w.snd, own ? 1 : .5, two ? 1.14 : 1); if (big) sfxAt(P, w.gold ? 'get' : w.snd, own ? 1 : .5, .7); if (own) push(P.aim, w.boom ? -.12 : w.cd < .2 ? -.025 : -.06);
     for (let i = 0; i < n; i++) shoot({ x: P.x + hx + Math.sin(P.aim) * .7, z: P.z + hz + Math.cos(P.aim) * .7, a: P.aim + (i - (n - 1) / 2) * sp + rnd(-1, 1) * (w.jitter ?? .02), speed: w.speed + ((w.fast ?? w.speed) - w.speed) * q, shot: g ? g.shot : w.shot, dmg: g ? g.dmg : dmg, r: w.r ?? (w.shot === 'axe' ? .35 : full ? .26 : .16), life: w.life, w: g || w, fx: big && !g ? 'zap' : undefined, big, c: w.tint, by: P, ghost: !own, pierce: full && !w.split, gen: w.charge && !full ? 0 : undefined }); if (full) { if (own) { push(P.aim, -.16); shake = Math.max(shake, .14); } surge(P.x + Math.sin(P.aim) * .8, P.z + Math.cos(P.aim) * .8, .8, w.col ?? 0xffe0a0, .7, .22); }
@@ -480,15 +491,41 @@ function stepWard(s, dt) {
   for (const e of [...enemies]) if (!s.hit.has(e) && dist(s, e) < e.r + s.r + .08) { s.hit.add(e); if (!s.ghost) hurt(e, s.dmg, ang(s.by, e), s.w.kb); else fx.star(s.x, .8, s.z, s.w.col, .8, .1); }
 }
 const rayGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5);
-function beams(u, w, own) {                          // tia sáng: xuyên quái, dừng ở tường
-  const n = 1 + u.extra; for (let i = 0; i < n; i++) {
-    const off = (i - (n - 1) / 2) * .2, reach = () => { const a = u.aim + off; let d = .7; while (d < w.beam && !L.solid(Math.round(u.x + Math.sin(a) * d), Math.round(u.z + Math.cos(a) * d))) d += .1; return d; }, a = u.aim + off, d = reach();
-    for (const [c, wd, o] of [[0xff9a10, .6, .4], [w.col, .34, .8], [0xffffff, .12, 1]]) flat(rayGeo, c, u.x, u.z, w.cd + .03, (m, k) => { const q = u.aim + off; m.position.x = u.x + (u.hx || 0) + Math.sin(q) * .6; m.position.z = u.z + (u.hz || 0) + Math.cos(q) * .6; m.rotation.y = q; m.scale.set(wd * (1 + Math.sin(time * 50) * .12), 1, reach() - .5); m.material.opacity = o * (k < .75 ? 1 : (1 - k) * 4); }, .8, c === 0xffffff);
-    const x = u.x + Math.sin(a) * d, z = u.z + Math.cos(a) * d; fx.star(x, .8, z, w.col, 1.4, .13); fx.light(x, z, w.col, 14, .2); spark(x, .8, z, w.col, 2, 3, .09, 3, .35); fx.star(u.x + Math.sin(a) * .8, .85, u.z + Math.cos(a) * .8, w.col, 1, .12); if (!own) continue;
-    for (const e of enemies.filter(e => inLane(u, a, e, d, .2, e.r)).sort((p, q) => dist(p, u) - dist(q, u)).slice(0, 5)) hurt(e, w.dmg, a, w.kb, w.fx);
-    const p = [...L.props.values()].find(p => p.x === Math.round(x) && p.z === Math.round(z)); if (p && p.kind !== 'pillar') breakProp(p, w.dmg);
+// Đường đi của tia: chạm tường thì gập lại, dài tổng cộng len, dội tối đa n lần. Mỗi đoạn: đầu, cuối, hướng, dài, ô tường chạm phải
+function lightPath(x, z, a, len, n) {
+  const out = []; let sx = Math.sin(a), sz = Math.cos(a), x0 = x, z0 = z, d = 0, hit = null; const end = () => { out.push({ x: x0, z: z0, x1: x, z1: z, a: Math.atan2(sx, sz), d, hit }); x0 = x; z0 = z; d = 0; hit = null; };
+  for (let left = len; left > 0; left -= .06) {
+    const nx = x + sx * .06, nz = z + sz * .06, cx = Math.round(nx), cz = Math.round(nz); if (!L.solid(cx, cz)) { x = nx; z = nz; d += .06; continue; }
+    hit = [cx, cz]; const bx = L.solid(cx, Math.round(z)), bz = L.solid(Math.round(x), cz); end(); if (out.length > n) return out; if (bx || !bz) sx *= -1; if (bz || !bx) sz *= -1;
+  }
+  if (d > 0) end(); return out;
+}
+function beams(u, w, own) {                          // tia sáng: xuyên quái, dừng hoặc dội ở tường
+  const n = 1 + u.extra, B = w.bounce ?? 0; for (let i = 0; i < n; i++) {
+    const off = (i - (n - 1) / 2) * .2, trace = () => lightPath(u.x, u.z, u.aim + off, w.beam, B); let path = trace(), at = time; const now = () => { if (at !== time) { at = time; path = trace(); } return path; };
+    for (let j = 0; j <= B; j++) for (const [c, wd, o] of [[w.edge ?? 0xff9a10, .6, .4], [w.col, .34, .8], [0xffffff, .12, 1]]) flat(rayGeo, c, u.x, u.z, w.cd + .03, (m, k) => {
+      const p = now()[j]; m.visible = !!p; if (!p) return; let x = p.x, z = p.z; if (!j) { const q = Math.min(.6, p.d * .5); x += (u.hx || 0) + Math.sin(p.a) * q; z += (u.hz || 0) + Math.cos(p.a) * q; }
+      m.position.x = x; m.position.z = z; m.rotation.y = Math.atan2(p.x1 - x, p.z1 - z); m.scale.set(wd * (1 + Math.sin(time * 50) * .12) * (1 - j * .06), 1, Math.hypot(p.x1 - x, p.z1 - z) + .06); m.material.opacity = o * (k < .75 ? 1 : (1 - k) * 4);
+    }, .8, c === 0xffffff);
+    const e0 = path.at(-1); fx.light(e0.x1, e0.z1, w.col, 14, .2); fx.star(u.x + Math.sin(u.aim + off) * .8, .85, u.z + Math.cos(u.aim + off) * .8, w.col, 1, .12);
+    for (const p of path) { fx.star(p.x1, .8, p.z1, w.col, 1.4, .13); if (p.hit) spark(p.x1, .8, p.z1, w.col, 2, 3, .09, 3, .35); } if (!own) continue;
+    const got = new Map(); for (const p of path) {     // mỗi nhịp một con trúng nhiều nhất hai lần
+      for (const e of enemies.filter(e => (got.get(e) ?? 0) < 2 && inLane(p, p.a, e, p.d, .2, e.r)).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 5)) { got.set(e, (got.get(e) ?? 0) + 1); hurt(e, w.dmg, p.a, w.kb, w.fx); }
+      const c = p.hit && [...L.props.values()].find(q => q.x === p.hit[0] && q.z === p.hit[1]); if (c && c.kind !== 'pillar') breakProp(c, w.dmg);
+    }
   }
 }
+function lash(u, w, own) {                           // roi sét: đánh con gần hướng ngắm nhất rồi nhảy tiếp qua từng con
+  const hit = new Set(); let from = { x: u.x + (u.hx || 0) + Math.sin(u.aim) * .7, z: u.z + (u.hz || 0) + Math.cos(u.aim) * .7 }, dmg = w.dmg, n = w.volt + u.extra;
+  let e = enemies.filter(e => dist(e, u) < w.reach + e.r && Math.abs(wrap(ang(u, e) - u.aim)) < .5 && L.sees(u, e)).sort((a, b) => dist(a, u) * (1 + Math.abs(wrap(ang(u, a) - u.aim))) - dist(b, u) * (1 + Math.abs(wrap(ang(u, b) - u.aim))))[0];
+  if (!e) { const p = lightPath(u.x, u.z, u.aim, w.reach, 0)[0]; if (p) beam(from.x, .9, from.z, p.x1, .6, p.z1, .06); const c = own && p?.hit && [...L.props.values()].find(q => q.x === p.hit[0] && q.z === p.hit[1]); if (c && c.kind !== 'pillar') breakProp(c, dmg); return; }
+  while (e && n-- > 0) { hit.add(e); beam(from.x, .9, from.z, e.x, .9, e.z, .085); if (own) hurt(e, dmg, ang(from, e), w.kb, w.fx); dmg *= .85; from = { x: e.x, z: e.z }; e = enemies.filter(o => !hit.has(o) && dist(o, from) < 3.8 && L.sees(from, o)).sort((a, b) => dist(a, from) - dist(b, from))[0]; }
+}
+function coil(s, dt) {                               // cầu sét: cứ một nhịp lại phóng điện vào ba con gần nhất
+  if (Math.random() < dt * 30) fx.burst(s.x, .8, s.z, 0xffe860, rnd(0, TAU), 1, 6, 3); if ((s.zt = (s.zt ?? .1) - dt) > 0) return; s.zt = .35;
+  for (const e of enemies.filter(e => dist(e, s) < s.w.tesla + e.r && L.sees(s, e)).sort((a, b) => dist(a, s) - dist(b, s)).slice(0, 3)) { beam(s.x, .8, s.z, e.x, .9, e.z, .05); if (!s.ghost) hurt(e, s.w.tick, ang(s, e), .4, 'jolt'); }
+}
+function knock(s, e) { const a = ang(e, s); s.bn--; s.hit.clear(); s.hit.add(e); s.dmg = Math.min(s.dmg * (1 + (s.w.grow ?? 0)), s.w.dmg * 2.5); s.vx = Math.sin(a) * s.speed; s.vz = Math.cos(a) * s.speed; sfxAt(s, 'hop', s.ghost ? .3 : .6, 1.4); }   // bóng dội khỏi người quái
 function toss(u, w, a, d, own) {                     // bình lửa bay vòng cung tới chỗ ngắm, gặp tường thì rơi trước tường
   let k = .5; while (k < d && !L.solid(Math.round(u.x + Math.sin(a) * (k + .3)), Math.round(u.z + Math.cos(a) * (k + .3)))) k += .15; const o = makeWeapon(w.toss ?? 'flask'), x = u.x + Math.sin(a) * k, z = u.z + Math.cos(a) * k, T = .3 + k * .055; scene.add(o);
   bombs.push({ x0: u.x + (u.hx || 0), z0: u.z + (u.hz || 0), x, z, t: 0, T, o, w, by: u, ghost: !own }); flat(ringGeo, w.col, x, z, T, (m, k) => { m.scale.setScalar(w.boom * (1.2 - k * .2)); m.material.opacity = .25 + k * .4; });
@@ -506,27 +543,29 @@ function turnBack(s) { s.back = true; s.hit.clear(); if (s.w.peel) { const v = M
 function hopShot(s) { let b = null, bd = 6.5; for (const e of enemies) { const d = dist(e, s); if (d < bd && !s.hit.has(e) && L.sees(s, e)) { b = e; bd = d; } } if (!b) return false; const a = ang(s, b); s.hop--; s.t = 0; s.vx = Math.sin(a) * s.speed; s.vz = Math.cos(a) * s.speed; sfxAt(s, 'hop', .7, 1.5); return true; }
 function bounceShot(s, dt) {                         // chạm mặt tường nào thì bật lại theo mặt đó
   const ox = s.x - s.vx * dt, oz = s.z - s.vz * dt, cx = Math.round(s.x), cz = Math.round(s.z), p = [...L.props.values()].find(p => p.x === cx && p.z === cz); if (p && p.kind !== 'pillar' && !s.ghost) breakProp(p, s.dmg);
-  const bx = L.solid(cx, Math.round(oz)), bz = L.solid(Math.round(ox), cz); if (bx || !bz) s.vx *= -1; if (bz || !bx) s.vz *= -1; s.x = ox; s.z = oz; s.bn--; s.hit.clear(); s.o.rotation.y = Math.atan2(s.vx, s.vz); fx.star(s.x, .8, s.z, s.w.col ?? 0xffffff, 1, .1); fx.burst(s.x, .8, s.z, s.w.col ?? 0xffffff, Math.atan2(s.vx, s.vz), 3, 6, .8); sfxAt(s, 'metal', s.ghost ? .15 : .35, 1.5);
+  const bx = L.solid(cx, Math.round(oz)), bz = L.solid(Math.round(ox), cz); if (bx || !bz) s.vx *= -1; if (bz || !bx) s.vz *= -1; s.x = ox; s.z = oz; s.bn--; s.hit.clear(); if (s.w.grow) s.dmg = Math.min(s.dmg * (1 + s.w.grow), s.w.dmg * 2.5); s.o.rotation.y = Math.atan2(s.vx, s.vz); fx.star(s.x, .8, s.z, s.w.col ?? 0xffffff, 1, .1); fx.burst(s.x, .8, s.z, s.w.col ?? 0xffffff, Math.atan2(s.vx, s.vz), 3, 6, .8); sfxAt(s, s.w.bsnd ?? 'metal', s.ghost ? .15 : .35, 1.5);
 }
 function chain(e, dmg) {                            // điện giật lan sang hai con gần nhất
-  for (const o of enemies.filter(o => o !== e && dist(o, e) < 3.8).sort((p, q) => dist(p, e) - dist(q, e)).slice(0, 2)) { beam(e.x, .9, e.z, o.x, .9, o.z); hurt(o, dmg * .55 * P.elem, ang(e, o), 1); }
+  for (const o of enemies.filter(o => o !== e && dist(o, e) < 3.8).sort((p, q) => dist(p, e) - dist(q, e)).slice(0, 2)) { beam(e.x, .9, e.z, o.x, .9, o.z); hurt(o, dmg * .55 * P.elem, ang(e, o), 1, 'jolt'); }
 }
-function beam(x0, y0, z0, x1, y1, z1, w = .07) {    // tia sét gấp khúc
+function beam(x0, y0, z0, x1, y1, z1, w = .07, bare) {    // tia sét gấp khúc
   const n = 6, m = new THREE.MeshBasicMaterial({ color: 0xfff08a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), g = new THREE.Group(); let a = new THREE.Vector3(x0, y0, z0);
   for (let i = 1; i <= n; i++) { const k = i / n, j = i < n ? .28 : 0, b = new THREE.Vector3(x0 + (x1 - x0) * k + rnd(-j, j), y0 + (y1 - y0) * k + rnd(-j, j) * .6, z0 + (z1 - z0) * k + rnd(-j, j)), s = new THREE.Mesh(box(1, 1, 1, .04), m); s.scale.set(w, w, a.distanceTo(b)); s.position.copy(a).lerp(b, .5); s.lookAt(b); g.add(s); a = b; }
-  scene.add(g); g.material = m; decals.push({ o: g, t: 0, life: .2, fn: (o, k) => { m.opacity = Math.random() < .3 ? .2 : 1 - k; } }); glow(x1, y1, z1, 0xffe860, .8, 1.8, .18); fx.star(x1, y1, z1, 0xfff4b0, 1.4, .12); fx.light(x1, z1, 0xffe860, 16, .16);
+  scene.add(g); g.material = m; decals.push({ o: g, t: 0, life: .2, fn: (o, k) => { m.opacity = Math.random() < .3 ? .2 : 1 - k; } }); if (!bare) glow(x1, y1, z1, 0xffe860, .8, 1.8, .18); if (!bare) fx.star(x1, y1, z1, 0xfff4b0, 1.4, .12), fx.light(x1, z1, 0xffe860, 16, .16);
 }
 function hurt(e, dmg, a, kb, cold) {
   if (e.dead) return; const crit = Math.random() < P.crit; if (crit) dmg *= 2;
   num(e.x, e.z, Math.round(dmg), crit ? '#ffb02e' : '#fff', crit); sfxAt(e, crit ? 'crit' : 'hit', crit ? 1 : clamp(.55 + dmg * .05, .6, 1.1)); if (crit) { stop = Math.max(stop, .045); fx.star(e.x, 1, e.z, 0xffc050, 2.4, .16); push(a, .1); } land(e, dmg, a, kb, cold);
   if (!auth()) emit('d', e.id, r2(dmg), r2(a), kb, FX.indexOf(cold ?? ''), r2(P.elem)); if (cold === 'shock') chain(e, dmg);
 }
-const HITC = { cold: 0x9fe4ff, freeze: 0x9fe4ff, icy: 0x9fe4ff, burn: 0xffa040, poison: 0xa8f050, shock: 0xffe860, zap: 0xffe860 };
+const HITC = { cold: 0x9fe4ff, freeze: 0x9fe4ff, icy: 0x9fe4ff, burn: 0xffa040, poison: 0xa8f050, shock: 0xffe860, zap: 0xffe860, jolt: 0xffe860 };
 function land(e, dmg, a, kb, fxk, el = P.elem) {               // máy chủ trừ máu quái, máy khác chỉ vẽ
-  e.flash = 1; e.la = a; e.lk = kb; spark(e.x, .8, e.z, e.d.wild ? BODY[e.kind] : ['archer', 'skeleton', 'skelking'].includes(e.kind) ? 0xe8dfc6 : e.kind === 'goblin' ? 0x6fae3a : 0xc03a40, 4, 4); { const c = HITC[fxk] ?? 0xfff0d0, x = e.x - Math.sin(a) * e.r * .6, z = e.z - Math.cos(a) * e.r * .6, k = clamp(.55 + dmg * .06, .6, 1.7); fx.star(x, .9, z, c, k * 1.1, .09); fx.burst(x, .85, z, c, a, k > 1 ? 6 : 3, 9 * k); if (fxk === 'burn') fx.flame(e.x, .8, e.z, .7); } if (!auth() || e.dead) return; if (e.el === 4) dmg *= .6; if (e.bub && e.hp > e.maxHp * .5) { dmg *= .45; glow(e.x, .8, e.z, 0x4aa8ff, 1.4, 2, .12, .5); } e.hp -= dmg;
+  e.flash = 1; e.la = a; e.lk = kb; spark(e.x, .8, e.z, e.d.wild ? BODY[e.kind] : ['archer', 'skeleton', 'skelking'].includes(e.kind) ? 0xe8dfc6 : e.kind === 'goblin' ? 0x6fae3a : 0xc03a40, 4, 4); { const c = HITC[fxk] ?? 0xfff0d0, x = e.x - Math.sin(a) * e.r * .6, z = e.z - Math.cos(a) * e.r * .6, k = clamp(.55 + dmg * .06, .6, 1.7); fx.star(x, .9, z, c, k * 1.1, .09); fx.burst(x, .85, z, c, a, k > 1 ? 6 : 3, 9 * k); if (fxk === 'burn') fx.flame(e.x, .8, e.z, .7); } if (fxk === 'shock' || fxk === 'jolt') jolt(e); if (!auth() || e.dead) return; if (e.el === 4) dmg *= .6; if (e.bub && e.hp > e.maxHp * .5) { dmg *= .45; glow(e.x, .8, e.z, 0x4aa8ff, 1.4, 2, .12, .5); } e.hp -= dmg;
   const hard = e.d.boss ? .3 : 1; if (fxk === 'cold') e.cold = 1.6 * el; if (fxk === 'burn') { e.burn = Math.max(e.burn, 1.6); e.el8 = el; } if (fxk === 'poison') { e.poison = 5; e.el8 = el; } if (fxk === 'freeze' && Math.random() < .3 * el) e.frozen = 1.8 * hard; if (fxk === 'icy') e.frozen = 2.4 * hard; if (fxk === 'stun' && Math.random() < .35) e.stun = 1 * hard; if (fxk === 'zap') e.stun = 1.3 * hard; const k = kb / (e.d.boss ? 12 : e.kind === 'thorn' ? 9 : ['brute', 'yeti'].includes(e.kind) ? 2.4 : 1); e.kx += Math.sin(a) * k; e.kz += Math.cos(a) * k;
   if (e.hp <= 0) die(e, a, kb);
 }
+// Giật điện: quái co giật tại chỗ một nhịp, hơn một giây sau mới giật lại được. Trùm chỉ tóe điện chứ không khựng
+function jolt(e) { e.jv = .4; if (time < (e.jn ?? 0)) return; e.jn = time + 1.2; if (auth() && !e.d.boss) e.stun = Math.max(e.stun, .5); fx.star(e.x, 1, e.z, 0xffe860, 1.8, .14); sfxAt(e, 'zap', .3, 1.5); }
 function die(e, a = 0, kb = 4) {
   {
     e.dead = true; enemies.splice(enemies.indexOf(e), 1); corpses.push({ model: e.model, t: 0, a, x: e.x, z: e.z, y: 0, k: Math.min(kb, 6), col: BODY[e.kind] ?? 0x8a6a5a, r: e.r, big: e.d.boss, ooze: OOZE.includes(e.kind) }); kills++; P.mp = Math.min(P.maxMp, P.mp + P.leech); drop('coin', e.x, e.z, e.d.gold * (e.el ? 3 : 1)); if (auth() && e.kind === 'slime') for (const s of [-1, 1]) { const q = { x: e.x + s * .5, z: e.z, r: .3 }; L.push(q); spawns.push({ kind: 'slimelet', x: r2(q.x), z: r2(q.z), t: .12, el: 0 }); } if (auth() && e.el === 4) volley(e, 0, TAU / 8, 8, 4.6); if (e.kind === 'shroom') addZone('spore', e.x, e.z); if (auth() && e.kind === 'crystal') volley(e, rnd(0, 1), TAU / 6, 6, 5, 'shard'); if (auth() && e.kind === 'lavaslime') mark(e.x, e.z, 1.5, .8, 3); drop('mana', e.x, e.z, e.d.boss ? 10 : 2); sfxAt(e, e.d.boss ? 'bigdie' : 'die', 1, clamp(.45 / e.r, .7, 1.35)); fx.burst(e.x, .8, e.z, BODY[e.kind] ?? 0xffffff, a, 6, 10, .9);
@@ -875,6 +914,7 @@ function step(dt) {
     s.t += dt; if (s.orbit) { stepWard(s, dt); continue; } s.x += s.vx * dt; s.z += s.vz * dt; s.o.position.set(s.x, .75, s.z);
     if (s.shot === 'word') { s.o.quaternion.copy(camera.quaternion); s.o.position.y = .95 + Math.sin(s.t * 14) * .08; s.o.scale.setScalar(Math.min(1, .35 + s.t * 5) * (s.big ? 1.7 : 1)); s.o.material.opacity = Math.min(1, (s.life - s.t) * 6); } if (s.shot === 'rainbow') bowStep(s);
     if (s.shot === 'axe' || s.w?.boomer) { if (s.shot === 'axe') s.o.rotation.y += dt * 22; if (s.t > (s.w.boomer ?? .5) && !s.back) turnBack(s); if (s.back) { const a = ang(s, s.by); s.vx = Math.sin(a) * 15; s.vz = Math.cos(a) * 15; if (dist(s, s.by) < .6 || s.t > 5) { kill(s); continue; } } }
+    if (s.w?.tesla) coil(s, dt);
     if (s.w?.home) { let b = null, bd = 7; for (const e of enemies) { const d = dist(e, s); if (d < bd && !s.hit.has(e)) { b = e; bd = d; } } if (b) { const a = Math.atan2(s.vx, s.vz), n = a + clamp(wrap(ang(s, b) - a), -dt * 7, dt * 7); s.vx = Math.sin(n) * s.speed; s.vz = Math.cos(n) * s.speed; s.o.rotation.y = n; } }
     if (s.w?.spin) s.o.rotation.y += dt * s.w.spin; if (s.shot === 'phoenix') fx.flame(s.x, .75, s.z, .55); if (s.gen > 0 && s.t > .2) { splitShot(s); kill(s); continue; }
     if (s.shot === 'spark' && Math.random() < .25) fx.burst(s.x, .75, s.z, 0xfff0a0, rnd(0, TAU), 1, 5, 3);
@@ -884,7 +924,7 @@ function step(dt) {
     if (L.solid(cx, cz) && !s.back || s.t > s.life) { const p = [...L.props.values()].find(p => p.x === cx && p.z === cz); if (p && p.kind !== 'pillar' && (s.foe ? auth() : !s.ghost)) breakProp(p, s.foe ? 2 : s.dmg); if (s.w?.boom) blast(s); else if (s.shot === 'axe' || s.w?.boomer) { turnBack(s); continue; } else spark(s.x, .75, s.z, s.foe ? 0xff5570 : s.shot === 'ice' ? 0xa8ecff : 0xe8dfc6, 4, 2.5, .08), fx.star(s.x, .8, s.z, s.foe ? 0xff5570 : HITC[s.w?.fx] ?? 0xfff0d0, .7, .08); kill(s); continue; }
     if (s.foe) { if (dist(s, P) < P.r + s.r - .06 && P.dash <= 0 && P.hp > 0 && state === 'play') { hitPlayer(s.dmg, s.a, s.shot === 'shard'); kill(s); } else for (const m of mates.values()) if (m.hp > 0 && !m.dash && dist(s, m) < m.r + s.r - .06) { kill(s); break; } }
     else if (s.back && s.w.boomer && !s.w.pierce) continue;   // sách bay về thì không đánh nữa
-    else for (const e of [...enemies]) if (!s.hit.has(e) && dist(s, e) < e.r + s.r + .08) { s.hit.add(e); if (s.w.boom) { blast(s); kill(s); break; } if (s.ghost) spark(s.x, .8, s.z, 0xe8dfc6, 3, 2.5, .08); else hurt(e, s.dmg, Math.atan2(s.vx, s.vz), s.w.kb, s.fx ?? s.w.fx); if (s.w.slap) { sfxAt(e, s.w.slap, s.ghost ? .4 : .8); num(e.x, e.z, 'BỐP!', '#fff0b0'); fx.star(s.x, 1, s.z, 0xfff0c0, 1.5, .13); if (s.shot === 'book') spark(s.x, 1, s.z, 0xfff6e0, 7, 3.4, .14, 3, .7); } if (s.w.boomer && !s.w.pierce) { turnBack(s); break; } if (s.shot === 'egg') spark(s.x, .8, s.z, 0xffd040, 4, 3, .1, 4, .4); if (s.gen > 0) { splitShot(s); kill(s); break; } if (s.hop > 0 && hopShot(s)) break; if (!s.w.pierce && !s.pierce) { kill(s); break; } }
+    else for (const e of [...enemies]) if (!s.hit.has(e) && dist(s, e) < e.r + s.r + .08) { s.hit.add(e); if (s.w.boom) { blast(s); kill(s); break; } if (s.ghost) spark(s.x, .8, s.z, 0xe8dfc6, 3, 2.5, .08); else hurt(e, s.dmg, Math.atan2(s.vx, s.vz), s.w.kb, s.fx ?? s.w.fx); if (s.w.slap) { sfxAt(e, s.w.slap, s.ghost ? .4 : .8); num(e.x, e.z, 'BỐP!', '#fff0b0'); fx.star(s.x, 1, s.z, 0xfff0c0, 1.5, .13); if (s.shot === 'book') spark(s.x, 1, s.z, 0xfff6e0, 7, 3.4, .14, 3, .7); } if (s.w.boomer && !s.w.pierce) { turnBack(s); break; } if (s.shot === 'egg') spark(s.x, .8, s.z, 0xffd040, 4, 3, .1, 4, .4); if (s.gen > 0) { splitShot(s); kill(s); break; } if (s.w.rebound && s.bn > 0) { knock(s, e); break; } if (s.hop > 0 && hopShot(s)) break; if (!s.w.pierce && !s.pierce) { kill(s); break; } }
   }
   for (const p of [...pickups]) {
     p.t += dt; const d = dist(p, P); if (p.t > .45 && d < (arena ? 2.6 : 9) && state === 'play' && P.hp > 0) { const a = ang(p, P), v = 5 + p.t * 5; p.vx = Math.sin(a) * v; p.vz = Math.cos(a) * v; } else { p.vx *= Math.exp(-dt * 4); p.vz *= Math.exp(-dt * 4); }
@@ -904,6 +944,7 @@ function feet(u, own) { const n = Math.floor((u.walk || 0) / Math.PI); if (n ===
 function juice(e, dt) {
   const k = clamp((time - e.born) / .3, .05, 1), s = e.model.scale * (k < 1 ? Math.max(.05, back(k)) : 1), q = (e.flash || 0) * (e.d.boss ? .4 : 1); e.model.root.scale.set(s * (1 + q * .13), s * (1 - q * .16), s * (1 + q * .13));
   if (e.frozen > 0 && !e.ice) { e.ice = true; fx.ice(e.x, e.z, e.r * 2.4); sfxAt(e, 'freeze'); } else if (!(e.frozen > 0) && e.ice) { e.ice = false; spark(e.x, .7, e.z, 0xc8f4ff, 12, 5, .15, 4); sfxAt(e, 'shatter', .8); }
+  if (e.jv > 0) { e.jv -= dt; e.model.root.position.x += rnd(-.07, .07); e.model.root.position.z += rnd(-.05, .05); if (Math.random() < dt * 26) { const a = rnd(0, TAU), b = a + rnd(1.5, 3), r = e.r * 1.1; beam(e.x + Math.sin(a) * r, rnd(.2, .7), e.z + Math.cos(a) * r, e.x + Math.sin(b) * r, rnd(.8, 1.5), e.z + Math.cos(b) * r, .035, true); } }
   const w = e.wind > 0; if (w && !e.wnd && (e.d.boss || ['brute', 'yeti', 'salam'].includes(e.kind))) { sfxAt(e, 'windup', e.d.boss ? 1 : .6, e.d.boss ? 1 : 1.35); fx.add({ x: e.x, y: 1, z: e.z, c: e.d.col ?? 0xffb060, s0: e.r * 7, s1: e.r * 1.5, a: .5, life: .4 }); } e.wnd = w;
   if (w && e.d.boss && Math.random() < dt * 60) { const a = rnd(0, TAU), d = rnd(1.4, 2.6) + e.r, t = .36; fx.add({ cell: TAIL, flat: 1, x: e.x + Math.sin(a) * d, y: rnd(.2, 1.4), z: e.z + Math.cos(a) * d, vx: -Math.sin(a) * d / t * .8, vz: -Math.cos(a) * d / t * .8, c: e.d.col, rot: a + Math.PI, s0: .2, s1: .06, long: .9, life: t, a: .9 }); if (Math.random() < .5) soul(e, e.x + rnd(-.6, .6), rnd(.6, 2), e.z + rnd(-.6, .6), .6 + e.wind * .4); }   // lấy đà: hút sáng vào người
   if (['brute', 'boss', 'gobking', 'skelking', 'yeti', 'treant', 'dragon'].includes(e.kind) && !e.jump) feet(e);
@@ -1297,4 +1338,4 @@ const boot = d => { if (d?.f) { saved = d; $('bPlay').textContent = `Chơi tiế
 hot?.snapshot?.(() => { if (coop || !['play', 'pause', 'pick'].includes(state)) return {}; const p = {}; for (const k in P) if (typeof P[k] === 'number' || k === 'guns') p[k] = P[k]; return { f: L.floor, p }; });
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 // Dùng để thử nghiệm trong console
-window.game = { drop, addChest, openChest, BUFFS, thirsty, get pickups() { return pickups; }, icons: () => icons, MOUNTS, placeMount, mountUp, dismount, mountHit, swap: () => swap(), dash: () => dash(), MIX, mix, fuse, interact, slotFor, mixList, strike, RAR, randomWeapon, LAST, THEMES, BOSS, ACTS, ENEMIES, POOL, get zoneKinds() { return ZONE; }, draw: true, camera, touch, choose, summon, spawn, thing, addZone, rage, breakProp, WEAPONS, CLASS, get zones() { return zones; }, get bombs() { return bombs; }, get marks() { return marks; }, get walls() { return walls; }, get boss() { return boss; }, pressReady, volleyFx, renderer, fx, boom, cfg, skillFx, volleyFx, renderer, get spawns() { return spawns; }, get coop() { return coop; }, get mates() { return mates; }, get arena() { return arena; }, get phase() { return phase; }, get clock() { return clock; }, enter, goHome, hitPlayer, get P() { return P; }, get L() { return L; }, get enemies() { return enemies; }, get shots() { return shots; }, get things() { return things; }, get state() { return state; }, get room() { return room; }, mouse, keys, step, visuals, coach, loadFloor, hurt, interact, attack, hold, hudSlow, play, render: () => renderer.render(scene, camera), info: () => renderer.info.render, toScreen };
+window.game = { lightPath, drop, addChest, openChest, BUFFS, thirsty, get pickups() { return pickups; }, icons: () => icons, MOUNTS, placeMount, mountUp, dismount, mountHit, swap: () => swap(), dash: () => dash(), MIX, mix, fuse, interact, slotFor, mixList, strike, RAR, randomWeapon, LAST, THEMES, BOSS, ACTS, ENEMIES, POOL, get zoneKinds() { return ZONE; }, draw: true, camera, touch, choose, summon, spawn, thing, addZone, rage, breakProp, WEAPONS, CLASS, get zones() { return zones; }, get bombs() { return bombs; }, get marks() { return marks; }, get walls() { return walls; }, get boss() { return boss; }, pressReady, volleyFx, renderer, fx, boom, cfg, skillFx, volleyFx, renderer, get spawns() { return spawns; }, get coop() { return coop; }, get mates() { return mates; }, get arena() { return arena; }, get phase() { return phase; }, get clock() { return clock; }, enter, goHome, hitPlayer, get P() { return P; }, get L() { return L; }, get enemies() { return enemies; }, get shots() { return shots; }, get things() { return things; }, get state() { return state; }, get room() { return room; }, mouse, keys, step, visuals, coach, loadFloor, hurt, interact, attack, hold, hudSlow, play, render: () => renderer.render(scene, camera), info: () => renderer.info.render, toScreen };

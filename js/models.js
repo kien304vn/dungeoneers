@@ -168,6 +168,7 @@ export const M = {
   crate: new THREE.MeshStandardMaterial({ map: tex.wood, roughness: .8 }), stone: new THREE.MeshStandardMaterial({ map: tex.top, color: 0xaaa3a8, roughness: .9 }),
 };
 
+const toys = new Map(), toy = c => { if (!toys.has(c)) toys.set(c, mat(c, .45)); return toys.get(c); }, shines = new Map(), shine = c => { if (!shines.has(c)) shines.set(c, new THREE.MeshBasicMaterial({ color: c, toneMapped: false })); return shines.get(c); };
 /* ---------- vũ khí: phía trước là trục -Y của bàn tay ---------- */
 export const weaponModel = {
   fist() { },   // tay không: chẳng cầm gì
@@ -180,6 +181,33 @@ export const weaponModel = {
     put(g, cyl(.008, .008, .92, 5), M.bone, 0, .1).rotation.z = Math.PI / 2;
     put(g, cyl(.045, .045, .16), M.leather, 0, -.18).rotation.z = Math.PI / 2;
     put(g, cyl(.014, .014, .7, 6), M.bone, 0, -.06); put(g, cone(.045, .12, 6), M.steel, 0, -.44).rotation.x = Math.PI;
+  },
+  // Bộ dội tường, tia sáng, giật điện
+  ball(g) { put(g, ball(.2), toy(0xf0582a), 0, -.2); for (const r of [0, Math.PI / 2]) put(g, torus(.197, .014), M.black, 0, -.2).rotation.y = r; put(g, torus(.197, .02), toy(0xffe6b0), 0, -.2).rotation.x = Math.PI / 2; },
+  sawblade(g) {
+    put(g, cyl(.3, .3, .05, 24), M.steel, 0, -.3).rotation.x = Math.PI / 2; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, t = put(g, cone(.075, .17, 4), M.steel, Math.cos(a) * .35, -.3 + Math.sin(a) * .35, 0, [1, 1, .4]); t.rotation.z = a - Math.PI / 2 - .6; }
+    put(g, cyl(.13, .13, .09, 18), M.gold, 0, -.3).rotation.x = Math.PI / 2; put(g, cyl(.05, .05, .12, 12), M.dark, 0, -.3).rotation.x = Math.PI / 2; put(g, torus(.23, .014), toy(0xc23a34), 0, -.3, .02);
+  },
+  mirror(g) {
+    put(g, cyl(.035, .045, .34), M.wood, 0, -.02); put(g, ball(.055), M.gold, 0, .17); put(g, ball(.06), M.gold, 0, -.22); put(g, torus(.25, .042), M.gold, 0, -.52); put(g, cyl(.24, .24, .03, 28), shine(0xa8ecff), 0, -.52).rotation.x = Math.PI / 2;
+    for (const s of [-1, 1]) put(g, box(.045, .3, .04, .015), shine(0xffffff), s * .055 - .02, -.52 + s * .03, 0).rotation.z = -.6; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * .75; put(g, ball(.04), M.gold, Math.cos(a) * .3, -.52 + Math.sin(a) * .3); }
+  },
+  sunray(g) {
+    put(g, cyl(.035, .04, 1.1), M.wood, 0, -.28); for (const y of [.26, -.3, -.7]) put(g, cyl(.055, .055, .07), M.gold, 0, y); put(g, ball(.17), shine(0xffd860), 0, -1.02); put(g, torus(.23, .032), M.gold, 0, -1.02);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, l = i % 2 ? .15 : .23; put(g, cone(.05, l, 6), i % 2 ? M.gold : shine(0xff9a28), Math.cos(a) * (.25 + l / 2), -1.02 + Math.sin(a) * (.25 + l / 2)).rotation.z = a - Math.PI / 2; }
+  },
+  eel(g) {
+    const N = 13, X = k => Math.sin(k * 6.5) * .1 * k; for (let i = 0; i <= N; i++) { const k = i / N, r = .045 + Math.sin(Math.min(1, k * 1.15) * Math.PI * .8) * .075; put(g, ball(.1), toy(i % 3 === 1 && i < N - 1 ? 0xffe04a : 0x2f6f8c), X(k), .16 - k * 1.05, 0, [r * 10, r * 12, r * 10]); }
+    const x = X(1), y = -.89; put(g, ball(.1), toy(0x3a86a6), x, y - .03, 0, [1.15, 1.5, 1.05]); for (const s of [-1, 1]) { put(g, ball(.035), toy(0xffffff), x + s * .07, y - .05, .075); put(g, ball(.018), M.black, x + s * .075, y - .055, .105); } put(g, box(.13, .02, .05, .008), M.black, x, y - .14, .07);
+    for (let i = 2; i < 9; i++) { const k = i / 10; put(g, cone(.05, .12, 4), toy(0xffc83a), X(k), .16 - k * 1.05, -.12, [.5, 1, 1]).rotation.x = -Math.PI / 2; }
+  },
+  volt(g) {
+    put(g, cyl(.042, .05, .4), M.leather, 0, 0); for (const y of [.2, -.2]) put(g, cyl(.065, .065, .06), M.gold, 0, y); const P = [[0, -.22], [.13, -.38], [-.05, -.5], [.14, -.68], [-.03, -.8], [.12, -1], [.02, -1.18]];
+    for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.hypot(c - a, d - b), w = .075 - i * .008; put(g, box(1, 1, 1, .1), shine(i % 2 ? 0xffd830 : 0xfff2a0), (a + c) / 2, (b + d) / 2, 0, [w, l + .04, w]).rotation.z = Math.atan2(a - c, d - b); }
+  },
+  storm(g) {
+    put(g, cyl(.035, .042, 1.05), M.dark, 0, -.26); for (const y of [.24, -.25, -.62]) put(g, cyl(.055, .055, .06), M.gold, 0, y); put(g, ball(.16), shine(0xfff0a0), 0, -1);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4, h = new THREE.Group(); h.rotation.y = a; h.position.y = -1; put(h, torus(.24, .026, Math.PI * .72), M.gold).rotation.z = -.25; g.add(h); } for (const r of [.5, -.7]) put(g, torus(.2, .012), shine(0xffd830), 0, -1).rotation.set(Math.PI / 2 + r, r * .5, 0);
   },
 };
 const held = { sword: 'w_sword', axe: 'w_axe', dagger: 'w_dagger', great: 'w_great', crossbow: 'w_crossbow', fire: 'w_fire', ice: 'w_ice', staff: 'w_staff', blade: 'w_blade', sbow: 'w_sbow' };   // mẫu KayKit: chỗ cầm ở gốc, mũi hướng lên

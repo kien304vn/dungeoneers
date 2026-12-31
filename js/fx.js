@@ -50,6 +50,7 @@ const SHINE = {
   arrow: [0xfff0d0, 0, 0, 0, .9], axe: [0xdfe8ff, 0, 0, 0, .5], bone: [0x9fe8ff, 1.3, .22, 0, .8], dart: [0x9fe04a, 1.1, .24, 0, .8],
   fire: [0xff5a10, 3, .5, 16, 1.1], ice: [0x58c8ff, 1.6, .4, 0, 1], spark: [0xffdf50, 2.3, .5, 12, 1.3], venom: [0x8df03a, 1.6, .36, 0, 1.1], star: [0x86b8ff, 2, .46, 6, 1.4], hex: [0x86f03a, 2.8, .5, 14, 1.1], moon: [0xff4a20, 3, .26, 14, 0],
   shuriken: [0xcfe0ff, 1.1, .2, 0, .9], carrot: [0xff9a40, 1.2, .26, 0, .7], ward: [0x8fb4ff, 1.7, .4, 6, .9], prism: [0xd08cff, 2, .5, 8, 1.2], phoenix: [0xff8a20, 3, .55, 16, 1.6],
+  ball: [0xff8a50, 1, .2, 0, .9], sawblade: [0xcfe0ff, 1.4, .24, 0, 1], storm: [0xffd840, 2.6, .34, 10, 0],
   book: [0xffe6a0, 1.5, .28, 0, .9], pebble: [0xd8dee8, .6, .12, 0, .7], javelin: [0xf0e0c0, 0, 0, 0, 1.1],
   poo: [0xc08a40, 1.5, .2, 0, .8], bigpoo: [0xd09a40, 3, .28, 8, 1.4], banana: [0xffe04a, 1.1, .22, 0, .6], egg: [0xfff0c0, .8, .16, 0, .6], goldegg: [0xffc428, 2.2, .5, 10, 1.2], slipper: [0xfff0c0, 1.3, .24, 0, 1], spine: [0xd8e060, .9, .2, 0, .7], word: [0xff7ac0, 2.2, .22, 0, 0], rainbow: [0xffb0e0, 1.8, .3, 8, 0],
   orb: [0xff2048, 1.5, .42, 0, .7], bolt: [0xff2048, 1.2, .34, 0, .9], foebone: [0xff2048, 1.4, .36, 0, .7], thorn: [0xff2048, 1.2, .32, 0, .8], shard: [0xff2060, 1.3, .32, 0, .8], ember: [0xff4a18, 1.7, .44, 0, .8],
