@@ -61,6 +61,7 @@ export const SOUNDS = {
   bigdie:   { t: 'Trùm ngã', g: 'warn', n: 1, len: 2, v: .85, duck: 1, make: k => { k.drive(2.2); k.tone('sawtooth', 130, 26, 1.7, .6, 0, .04); k.tone('sawtooth', 97, 22, 1.7, .5, 0, .04); k.tone('sine', 80, 20, 1.4, 1); k.hiss('lowpass', 1400, 70, 1.7, .7); } },
   // người chơi
   hurt:     { t: 'Mình mất máu', g: 'warn', n: 2, len: .42, v: .95, max: 1, duck: 1, make: k => { k.drive(2.4); k.tone('sawtooth', 230, 74, .28, .7); k.tone('sine', 130, 46, .34, 1); k.hiss('lowpass', 1700, 300, .16, .9); k.tone('square', 466, 220, .1, .3); } },
+  aegis:    { t: 'Dựng khiên thánh', g: 'act', n: 1, len: .9, v: .6, make: k => { k.bell(523.3, .6, .5); k.bell(784, .7, .5, .07); k.tone('sine', 90, 220, .3, .8); k.hiss('bandpass', 800, 3200, .3, .35); } },
   block:    { t: 'Giáp đỡ đòn', g: 'warn', n: 3, len: .4, v: .72, max: 1, make: k => { k.ping(620, .36, .6); k.tone('sine', 150, 60, .16, .9); k.hiss('bandpass', 2400, 1200, .05, .8); } },
   down:     { t: 'Mình gục', g: 'warn', n: 1, len: 1.1, v: .8, duck: 1, make: k => { [293.7, 233.1, 174.6].forEach((f, i) => k.tone('triangle', f, f * .96, .5, .6, i * .17)); k.tone('sine', 90, 30, .9, .8); } },
   heart:    { t: 'Nhịp tim khi máu thấp', g: 'warn', n: 1, len: .42, v: .55, max: 1, make: k => { k.tone('sine', 72, 40, .13, 1); k.tone('sine', 62, 36, .16, .8, .19); } },

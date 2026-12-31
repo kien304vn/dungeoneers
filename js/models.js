@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { A } from './assets.js';
 import { K } from './kit.js';
-import { makeRig, poseRig, hasRig, onHead } from './rig.js';
+import { makeRig, poseRig, hasRig, onHead, onChest } from './rig.js';
 Object.assign(A, K);
 
 export const rnd = (a, b) => a + Math.random() * (b - a);
@@ -201,6 +201,10 @@ export const weaponModel = {
     const x = X(1), y = -.89; put(g, ball(.1), toy(0x3a86a6), x, y - .03, 0, [1.15, 1.5, 1.05]); for (const s of [-1, 1]) { put(g, ball(.035), toy(0xffffff), x + s * .07, y - .05, .075); put(g, ball(.018), M.black, x + s * .075, y - .055, .105); } put(g, box(.13, .02, .05, .008), M.black, x, y - .14, .07);
     for (let i = 2; i < 9; i++) { const k = i / 10; put(g, cone(.05, .12, 4), toy(0xffc83a), X(k), .16 - k * 1.05, -.12, [.5, 1, 1]).rotation.x = -Math.PI / 2; }
   },
+  flail(g) {
+    put(g, cyl(.04, .046, .62), M.wood, 0, -.06); for (const y of [.25, -.36]) put(g, cyl(.06, .06, .07), M.gold, 0, y); for (let i = 0; i < 4; i++) put(g, torus(.05, .016), M.steel, 0, -.45 - i * .075).rotation.y = i % 2 * Math.PI / 2;
+    put(g, ball(.17), M.steel, 0, -.88); put(g, torus(.172, .022), M.gold, 0, -.88).rotation.x = Math.PI / 2; for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [.7, .7, 0], [-.7, .7, 0], [.7, -.7, 0], [-.7, -.7, 0], [0, .7, .7], [0, -.7, .7], [0, .7, -.7], [0, -.7, -.7]]) { const s = put(g, cone(.045, .13, 6), M.gold, x * .21, -.88 + y * .21, z * .21); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()); }
+  },
   volt(g) {
     put(g, cyl(.042, .05, .4), M.leather, 0, 0); for (const y of [.2, -.2]) put(g, cyl(.065, .065, .06), M.gold, 0, y); const P = [[0, -.22], [.13, -.38], [-.05, -.5], [.14, -.68], [-.03, -.8], [.12, -1], [.02, -1.18]];
     for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.hypot(c - a, d - b), w = .075 - i * .008; put(g, box(1, 1, 1, .1), shine(i % 2 ? 0xffd830 : 0xfff2a0), (a + c) / 2, (b + d) / 2, 0, [w, l + .04, w]).rotation.z = Math.atan2(a - c, d - b); }
@@ -219,12 +223,19 @@ export function makeWeapon(id) { const g = new THREE.Group(); weaponModel[id](g)
 /* ---------- nhân vật: hình và chuyển động ở rig.js ---------- */
 function crown(color = 0xe2ae45, r = .27, tall = .17) { const g = new THREE.Group(), m = mat(color, .35, .7); put(g, cyl(r, r * .92, .1, 8), m); for (let i = 0; i < 8; i++) put(g, cone(.05, tall, 5), m, Math.sin(i * .785) * r * .94, .05 + tall / 2, Math.cos(i * .785) * r * .94); return g; }
 const DRESS = {
+  paladin(u) {                                       // cánh vàng trên mũ, vai giáp vàng, khiên mặt trời sau lưng
+    const w = toy(0xfff6dc); for (const s of [-1, 1]) { const h = new THREE.Group(); for (let i = 0; i < 3; i++) put(h, ball(.1), i ? w : M.gold, s * i * .035, i * .085, -i * .05, [.34, 1.5 - i * .15, .75]).rotation.set(-.5, 0, -s * (.35 + i * .16)); onHead(u, h, s * .37, 1.3, -.04); }
+    const c = new THREE.Group(); for (let i = 0; i < 6; i++) put(c, ball(.1), M.gold, 0, Math.sin(i / 5 * Math.PI) * .09, .24 - i * .11, [.5, 1.05, .9]); onHead(u, c, 0, 1.6, -.04);
+    for (const s of [-1, 1]) { const h = new THREE.Group(); put(h, ball(.15), M.gold, 0, 0, 0, [1, .72, 1.05]); put(h, ball(.11), w, s * .02, .05, 0, [.95, .7, 1]); onChest(u, h, s * .27, .8, 0); }
+    const b = new THREE.Group(); put(b, cyl(.4, .4, .06, 28), w).rotation.x = Math.PI / 2; put(b, torus(.4, .05), M.gold); put(b, ball(.12), M.gold, 0, 0, -.04, [1, 1, .6]); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = put(b, cone(.045, .15, 4), M.gold, Math.cos(a) * .21, Math.sin(a) * .21, -.035, [1, 1, .5]); r.rotation.z = a - Math.PI / 2; } b.rotation.x = .12; b.scale.setScalar(.82); onChest(u, b, 0, .56, -.32);
+  },
   boss(u) { for (const s of [-1, 1]) { const h = new THREE.Group(); put(h, cone(.1, .5, 8), M.bone).rotation.z = -s * .7; onHead(u, h, s * .42, 1.36, 0); } onHead(u, crown(0xe2ae45, .3), 0, 1.6, 0); },
   skelking(u) { onHead(u, crown(0xe2ae45, .27, .2), 0, 1.56, 0); }, gobking(u) { onHead(u, crown(0xe2ae45, .34, .16), 0, 1.3, 0); },
   queen(u) { onHead(u, crown(0xbfeaff, .3, .34), 0, 1.4, 0); }, treant(u) { onHead(u, crown(0xe2ae45, .3, .2), 0, 2.02, 0); },
 };
+const SKIN = { slimelet: ['slime'], paladin: ['hero', 0xe8e2d0, 0xf4ead0] };   // mượn khung của mẫu khác, kèm màu vải
 export function makeUnit(kind, weapon, scale = 1, tint) {   // tint: màu riêng của từng người chơi
-  const u = makeRig(kind === 'slimelet' ? 'slime' : kind, scale, tint?.cape); if (weapon) { u.hand.add(makeWeapon(weapon)); u.gun = weapon; } DRESS[kind]?.(u); return u;
+  const [rig, cloth, robe] = SKIN[kind] ?? [kind], u = makeRig(rig, scale, tint?.cape ?? cloth, robe); if (weapon) { u.hand.add(makeWeapon(weapon)); u.gun = weapon; } DRESS[kind]?.(u); return u;
 }
 export function poseUnit(u, dt) { poseRig(u, dt); flash(u, dt); }
 // Nháy trắng khi trúng đòn, ám màu theo trạng thái: cháy cam, độc xanh lá, lạnh xanh dương, choáng vàng

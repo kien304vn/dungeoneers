@@ -29,16 +29,17 @@ function sample(c, k, out, mask) {                    // k: 0..1. mask: chỉ gh
 
 /* ---------- hình ---------- */
 const geos = new Map();
-function geometry(kind, team) {
-  const key = kind + (team ?? ''); if (geos.has(key)) return geos.get(key); const d = CAST[kind].g, g = new THREE.BufferGeometry(), c = Float32Array.from(raw(d.c, Uint8Array), v => (v / 255) ** 2.2);
+function geometry(kind, team, robe) {               // robe: nhuộm cả áo trên người, không chỉ áo choàng
+  const key = kind + (team ?? '') + (robe ?? ''); if (geos.has(key)) return geos.get(key); const d = CAST[kind].g, g = new THREE.BufferGeometry(), c = Float32Array.from(raw(d.c, Uint8Array), v => (v / 255) ** 2.2);
   if (team !== undefined) { const t = new THREE.Color(team); for (let i = 0; i < c.length; i += 3) if (c[i] > c[i + 1] * 2.6 && c[i] > c[i + 2] * 2.2 && c[i] > .12) { const l = c[i] * 1.5; c[i] = t.r * l; c[i + 1] = t.g * l; c[i + 2] = t.b * l; } }   // áo choàng đỏ đổi theo màu đội
+  if (robe !== undefined) { const t = new THREE.Color(robe), J = raw(d.j, Uint8Array), W = raw(d.w, Uint8Array), names = RIG[CAST[kind].rig].names; for (let v = 0; v < c.length / 3; v++) { let k = 0; for (let i = 1; i < 4; i++) if (W[v * 4 + i] > W[v * 4 + k]) k = i; const i = v * 3; if (/^(spine|chest|hips)$/.test(names[J[v * 4 + k]]) && Math.max(c[i], c[i + 1], c[i + 2]) < Math.min(c[i], c[i + 1], c[i + 2]) * 2.2) { const l = Math.min(1, .5 + c[i + 1] * 1.6); c[i] = t.r * l; c[i + 1] = t.g * l; c[i + 2] = t.b * l; } } }
   g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(raw(d.p, Int16Array), v => v / 2000), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(raw(d.n, Int8Array), v => v / 120), 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(raw(d.j, Uint8Array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(raw(d.w, Uint8Array), 4, true)); g.setIndex(new THREE.BufferAttribute(raw(d.i, Uint16Array), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3); geos.set(key, g); return g;
 }
 const base = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: 0 });
 const UP = /spine|chest|arm|wrist|hand|head|^Torso|Neck|Shoulder|Head|Arm/;
-export function makeRig(kind, scale, team) {
-  const C = CAST[kind], R = RIG[C.rig], root = new THREE.Group(), yaw = new THREE.Group(), m = base.clone(), g = geometry(kind, team), mesh = new THREE.SkinnedMesh(g, m), inv = [];
+export function makeRig(kind, scale, team, robe) {
+  const C = CAST[kind], R = RIG[C.rig], root = new THREE.Group(), yaw = new THREE.Group(), m = base.clone(), g = geometry(kind, team, robe), mesh = new THREE.SkinnedMesh(g, m), inv = [];
   const bones = R.names.map((n, i) => { const b = new THREE.Bone(), [x, y, z, a, s, d, w] = C.b[i]; b.name = n; inv.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(a, s, d, w), new THREE.Vector3(1, 1, 1)).invert()); return b; });
   R.par.forEach((p, i) => (p < 0 ? yaw : bones[p]).add(bones[i])); mesh.castShadow = mesh.receiveShadow = true; yaw.add(mesh); root.add(yaw); mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); mesh.boundingSphere = g.boundingSphere; root.scale.setScalar(scale);
   const u = { root, yaw, mesh, mats: [m], scale, rig: C.rig, kind, bones, at: {}, mask: R.names.map(n => UP.test(n)), armR: R.names.map(n => /(arm|wrist|hand|slot)\w*\.r$/.test(n)), armL: R.names.map(n => /(arm|wrist|hand|slot)\w*\.l$/.test(n)), flip: R.names.map((n, i) => { const o = R.names.indexOf(n.endsWith('.l') ? n.slice(0, -1) + 'r' : n.endsWith('.r') ? n.slice(0, -1) + 'l' : n); return o < 0 ? i : o; }), low: buf(bones.length), phase: Math.random(), fresh: true }; bones.forEach((b, i) => u.at[b.name] = i);
@@ -54,6 +55,7 @@ export function makeRig(kind, scale, team) {
 }
 // Gắn thêm đồ lên đầu, tọa độ tính theo dáng đứng gốc
 export function onHead(u, o, x, y, z) { const i = u.at.head ?? u.at.Head; o.position.set(x, y, z); o.updateMatrix(); o.applyMatrix4(u.mesh.skeleton.boneInverses[i]); u.bones[i].add(o); return o; }
+export function onChest(u, o, x, y, z) { const i = u.at.chest; o.position.set(x, y, z); o.updateMatrix(); o.applyMatrix4(u.mesh.skeleton.boneInverses[i]); u.bones[i].add(o); return o; }
 // Chép hình ở dáng hiện tại, dùng cho bóng mờ khi lướt
 export function freeze(mesh) { const p = mesh.geometry.attributes.position, a = new Float32Array(p.count * 3), v = new THREE.Vector3(), g = new THREE.BufferGeometry(); mesh.skeleton.update(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); mesh.applyBoneTransform(i, v); v.toArray(a, i * 3); } g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setIndex(mesh.geometry.index); return g; }
 
